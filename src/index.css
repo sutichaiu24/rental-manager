@@ -305,7 +305,9 @@
     .floor { gap: 5px; grid-template-columns: 25px minmax(0, 1fr); }
   }
   @media (min-width: 741px) and (max-width: 1150px) {
-    .sb-new { display: none; }
+    /* narrow sidebar: smaller pill and gaps so the badge still fits beside the label */
+    .sb-nav a { gap: 6px; padding-inline: 8px; white-space: nowrap; }
+    .sb-new { padding: 0 6px 0 4px; gap: 2px; font-size: .65rem; }
   }
   @media (max-width: 950px) {
     .overview { grid-template-columns: 1fr; }
