@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202040">
+<title>Rental Manager · จัดการหอพัก</title>
+<meta name="claude:search" content="Interactive Thai-language prototype of an apartment and dormitory management dashboard, filled with sample data. A dark purple sidebar leads to an overview with key figures, a three-floor room plan coloured by payment status, a follow-up list of overdue bills and monthly collection bars. Other screens cover rooms, meter readings, invoices, payment slips with a LINE message draft, and settings. Similar to rental property admin software.">
+<style>:root {
+  color-scheme: light;
+  --ink:#22233b;
+  --muted:#616479;
+  --accent:#5143b5;
+  --accent-deep:#413291;
+  --accent-soft:#efeafd;
+  --rail:#202039;
+  --rail-text:#c9c8df;
+  --canvas:#f7f7fc;
+  --line:#e8e7f0;
+  --card:#fff;
+  --good:#176550;
+  --good-bg:#eaf6f0;
+  --late:#a4364c;
+  --late-bg:#fff0f1;
+  --warn:#85541a;
+  --warn-bg:#fff3dd;
+  --shadow:0 3px 12px #23204707;
+  font-family: "Noto Sans Thai", "Leelawadee UI", "Thonburi", "Tahoma", system-ui, sans-serif;
+  font-size: 100%;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--canvas); color:var(--ink); line-height:1.48; }
+a { color:inherit; }
+button,input,select,textarea { font:inherit; }
+button { cursor:pointer; color:inherit; }
+button:disabled { cursor:default; opacity:.52; }
+:focus-visible { outline:3px solid #8171ec; outline-offset:3px; }
+[hidden] { display:none !important; }
+.skip { position:fixed; top:8px; left:8px; z-index:9; transform:translateY(-180%); padding:10px; background:#fff; }
+.skip:focus { transform:none; }
+.ic { width:20px; height:20px; flex:none; vertical-align:middle; }
+.sidebar { width:228px; background:var(--rail); color:#fff; position:fixed; inset:0 auto 0 0; z-index:3; display:flex; flex-direction:column; padding:25px 16px 19px; overflow-y:auto; }
+.brand { display:flex; align-items:center; gap:11px; padding:0 7px 28px; }
+.brand-symbol { width:40px; height:40px; display:grid; place-items:center; background:#bdb0ff; color:#26204d; border-radius:13px; }
+.brand-symbol .ic { width:25px; height:25px; }
+.brand-name { font-family:system-ui,sans-serif; font-size:16px; font-weight:740; letter-spacing:-.45px; line-height:1.25; }
+.brand-caption { font-size:.75rem; color:#c6c4df; margin-top:3px; }
+.property { display:flex; align-items:center; gap:10px; padding:12px 10px; border:1px solid #ffffff20; background:#ffffff08; border-radius:12px; margin:0 1px 26px; }
+.property .ic { width:17px; height:17px; color:#c0b4ff; }
+.property-copy { min-width:0; }
+.property-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.875rem; font-weight:650; }
+.property-sub { font-size:.75rem; margin-top:2px; color:#c8c6de; }
+.nav-caption { font-size:.75rem; color:#b2aec7; padding:0 11px; margin:0 0 9px; }
+.nav { display:grid; gap:5px; }
+.nav button { display:flex; align-items:center; gap:11px; border:1px solid transparent; min-height:43px; border-radius:9px; text-align:left; background:transparent; padding:8px 11px; color:var(--rail-text); font-size:.9rem; font-weight:590; }
+.nav button:hover { background:#ffffff0c; }
+.nav button[aria-current=page] { background:#5145a1; color:white; border-color:#6d61ba; }
+.nav button .ic { width:18px; height:18px; }
+.side-foot { margin-top:auto; padding-top:24px; }
+.user { display:flex; gap:10px; align-items:center; padding:15px 6px 0; border-top:1px solid #ffffff20; text-align:left; }
+.avatar { display:grid; place-items:center; width:33px; height:33px; border-radius:50%; color:#2c245b; background:#d9d0fb; flex:none; }
+.avatar .ic { width:17px; height:17px; }
+.user strong { display:block; font-size:.875rem; }
+.user small { display:block; color:#c6c4df; font-size:.75rem; }
+.layout { margin-left:228px; }
+.topbar { position:sticky; top:0; z-index:2; height:65px; padding:0 clamp(22px,3vw,42px); display:flex; justify-content:space-between; align-items:center; gap:14px; background:#fff; border-bottom:1px solid var(--line); }
+.crumb { display:flex; align-items:center; gap:9px; color:var(--muted); font-size:.88rem; }
+.crumb .ic { width:17px; height:17px; }
+.crumb b { color:var(--ink); font-weight:650; }
+.crumb-divider { color:#a6a4b8; }
+.top-actions { display:flex; align-items:center; gap:13px; flex:none; }
+.demo { border:1px solid #e6e0f8; color:#514385; background:#f6f2ff; border-radius:100px; padding:3px 9px; font-weight:650; font-size:.75rem; white-space:nowrap; }
+.menu-toggle { display:none !important; }
+main { max-width:1510px; padding:28px clamp(22px,3vw,42px) 40px; margin:0 auto; }
+main:focus { outline:none; }
+.page-head { display:flex; justify-content:space-between; align-items:flex-end; gap:17px; margin-bottom:22px; }
+.page-head h1 { font-size:clamp(1.6rem,2.35vw,2.13rem); font-weight:770; line-height:1.25; margin:0 0 6px; letter-spacing:-.025em; }
+.page-head p { margin:0; color:var(--muted); font-size:.94rem; }
+.header-actions,.button-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.header-actions { justify-content:flex-end; flex:none; }
+.btn { min-height:39px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:8px 13px; border-radius:9px; border:1px solid #dfdeea; background:#fff; font-weight:650; font-size:.875rem; text-decoration:none; white-space:nowrap; }
+.btn .ic { width:17px; height:17px; }
+.btn:hover { background:#f7f5fc; border-color:#c7bce8; }
+.btn.primary { color:#fff; background:var(--accent); border-color:var(--accent); box-shadow:0 2px 4px #49339e23; }
+.btn.primary:hover { background:var(--accent-deep); border-color:var(--accent-deep); }
+.btn.compact { min-height:35px; padding:5px 10px; }
+.btn.ghost { color:var(--accent-deep); background:var(--accent-soft); border-color:transparent; }
+.btn.ghost:hover { background:#e6ddfb; }
+.icon-btn { display:inline-grid; place-items:center; min-width:38px; min-height:38px; border:1px solid var(--line); border-radius:9px; background:white; }
+.icon-btn:hover { background:var(--accent-soft); }
+.select-wrap { display:inline-flex; position:relative; align-items:center; max-width:100%; }
+.select-wrap .select-icon { position:absolute; left:10px; pointer-events:none; color:var(--accent); display:grid; place-items:center; }
+.select-wrap .select-icon .ic { width:16px; height:16px; }
+.select-wrap .chevron { position:absolute; right:10px; width:14px; height:14px; color:var(--muted); pointer-events:none; }
+.select-wrap select { appearance:none; border:1px solid #e0dfec; color:var(--ink); background:#fff; border-radius:9px; font-weight:630; font-size:.875rem; min-height:38px; padding:7px 33px 7px 11px; width:100%; }
+.select-wrap.with-icon select { padding-left:34px; }
+.metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:19px; }
+.metric { padding:14px 15px 13px; min-width:0; border:1px solid var(--line); border-radius:13px; background:var(--card); box-shadow:var(--shadow); }
+.metric.alert { background:#fffafb; border-color:#f2dce4; }
+.metric-line { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.metric-label { margin:0; color:#55566d; font-size:.875rem; font-weight:650; }
+.metric-icon { display:grid; place-items:center; width:32px; height:32px; flex:none; border-radius:9px; background:var(--accent-soft); color:var(--accent); }
+.metric-icon .ic { width:17px; height:17px; }
+.metric-icon.good { background:var(--good-bg); color:var(--good); }
+.metric-icon.late { background:#fae7ec; color:var(--late); }
+.metric-icon.blue { background:#eaf0fe; color:#3b56aa; }
+.metric-number { line-height:1.15; font-family:system-ui,sans-serif; font-weight:760; font-size:clamp(1.38rem,2.2vw,2rem); letter-spacing:-.045em; margin:5px 0 7px; font-variant-numeric:tabular-nums; }
+.metric.alert .metric-number { color:var(--late); }
+.metric-number small { color:var(--muted); font-size:.93rem; font-weight:630; letter-spacing:-.02em; }
+.metric-meta { color:var(--muted); min-height:19px; display:flex; align-items:center; gap:9px; font-size:.79rem; }
+.metric-meta b { font-weight:690; color:var(--good); }
+.progress { height:7px; border-radius:20px; background:#e9e6f5; overflow:hidden; flex:1; }
+.progress i { display:block; height:100%; border-radius:20px; background:#7763d4; }
+.progress.good i { background:#308871; }
+.progress.meter { height:9px; }
+.overview { display:grid; grid-template-columns:minmax(0,1.58fr) minmax(295px,1fr); gap:17px; align-items:stretch; margin-bottom:17px; }
+.panel { border:1px solid var(--line); border-radius:14px; background:var(--card); min-width:0; box-shadow:var(--shadow); }
+.panel-header { padding:15px 17px; display:flex; justify-content:space-between; align-items:center; gap:11px; border-bottom:1px solid #efedf5; }
+.panel-heading { min-width:0; }
+.panel-title { font-size:1.02rem; line-height:1.4; font-weight:760; margin:0; }
+.panel-sub { margin:2px 0 0; color:var(--muted); font-size:.8rem; }
+.rooms-body { padding:16px 16px 14px; }
+.floor-list { display:grid; gap:11px; }
+.floor { display:grid; grid-template-columns:28px minmax(0,1fr); align-items:center; gap:7px; }
+.floor-label { align-self:center; color:var(--muted); font-size:.75rem; white-space:nowrap; font-weight:660; }
+.room-grid { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; }
+.room { min-width:0; height:59px; background:var(--good-bg); padding:6px 2px; border:1px solid #d0eade; color:var(--good); border-radius:8px; display:grid; justify-items:center; align-content:center; gap:3px; overflow:hidden; }
+.room:hover { box-shadow:inset 0 0 0 1px currentColor; }
+.room strong { font-family:system-ui,sans-serif; font-size:1.04rem; font-weight:760; line-height:1.05; letter-spacing:-.02em; }
+.room small { font-size:.75rem; line-height:1.25; white-space:nowrap; }
+.room small .ic { width:13px; height:13px; }
+.room.late { background:var(--late-bg); color:var(--late); border-color:#f5d4dc; }
+.room.pending { color:var(--warn); background:var(--warn-bg); border-color:#f1dfbf; }
+.room.vacant { background:#fafafd; color:#616279; border:1px dashed #cbc9dd; }
+.room.repair { background:repeating-linear-gradient(135deg,#f2eff9,#f2eff9 5px,#eae6f6 5px,#eae6f6 7px); color:#60577c; border-color:#dcd5ee; }
+.legend { margin-top:16px; padding-top:11px; border-top:1px solid #efedf5; display:flex; align-items:center; flex-wrap:wrap; gap:6px 13px; color:var(--muted); font-size:.78rem; }
+.legend-item { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.legend-item b { color:var(--ink); }
+.swatch { width:10px; height:10px; border-radius:3px; border:1px solid; flex:none; }
+.swatch.good { background:#d3eedd; border-color:#a8d8be; }
+.swatch.late { background:#ffd7df; border-color:#e9a6b6; }
+.swatch.pending { background:var(--warn-bg); border-color:#eacb8b; }
+.swatch.vacant { background:#fafafd; border-color:#aaa8c1; border-style:dashed; }
+.swatch.repair { background:#eae6f6; border-color:#b7acd4; }
+.badge { white-space:nowrap; display:inline-flex; align-items:center; gap:5px; border-radius:100px; padding:3px 9px; color:#5f567d; background:#f0edf7; font-size:.76rem; font-weight:650; }
+.badge.good { color:var(--good); background:var(--good-bg); }
+.badge.late { color:var(--late); background:var(--late-bg); }
+.badge.pending { color:var(--warn); background:var(--warn-bg); }
+.follow-list { list-style:none; margin:0; padding:0 15px; }
+.follow-list li { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:9px; padding:9px 0; border-bottom:1px solid #efedf5; min-height:53px; }
+.follow-list li:last-child { border-bottom:0; }
+.follow-info { min-width:0; }
+.follow-name { font-weight:710; font-size:.86rem; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.follow-info small { display:block; color:var(--muted); font-size:.75rem; margin-top:2px; }
+.follow-info small b { color:var(--late); font-weight:630; }
+.follow-amount { white-space:nowrap; font-size:.875rem; font-weight:720; font-variant-numeric:tabular-nums; }
+.follow-footer { padding:8px 15px 11px; border-top:1px solid #efedf5; }
+.follow-footer button { width:100%; }
+.trend { padding:10px 17px 12px; display:grid; gap:8px; }
+.trend-row { width:100%; display:grid; grid-template-columns:65px minmax(30px,1fr) 168px; gap:10px; align-items:center; border:0; border-radius:7px; background:transparent; text-align:left; padding:5px 3px; font-size:.86rem; }
+.trend-row:hover,.trend-row[aria-pressed=true] { background:#f8f6fd; }
+.trend-row .period { font-weight:650; }
+.trend-value { white-space:nowrap; text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+.trend-value b { color:var(--ink); }
+.progress.trend-bar { height:9px; }
+.filters { display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; align-items:center; padding:13px 16px; border-bottom:1px solid var(--line); }
+.filter-group { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.filter { background:none; border:1px solid transparent; border-radius:8px; min-height:36px; padding:5px 9px; color:var(--muted); font-size:.875rem; font-weight:630; }
+.filter:hover { background:#f8f7fc; }
+.filter[aria-pressed=true] { color:var(--accent-deep); background:var(--accent-soft); border-color:#e6dffa; }
+.search { display:flex; gap:8px; align-items:center; border:1px solid #e2e0ed; border-radius:9px; padding:0 10px; min-width:0; background:white; color:var(--muted); }
+.search:focus-within { outline:2px solid #8171ec; }
+.search input { outline:0; border:0; color:var(--ink); min-height:37px; padding:4px 0; width:175px; background:transparent; font-size:.875rem; }
+.search .ic { width:16px; height:16px; }
+.table-scroll { overflow-x:auto; }
+table { border-collapse:collapse; text-align:left; width:100%; min-width:610px; }
+th,td { padding:10px 14px; border-bottom:1px solid #f0eef6; }
+th { color:#55566d; background:#fbfafe; font-size:.85rem; font-weight:685; }
+td { font-size:.9rem; }
+tr:last-child td { border-bottom:0; }
+.num { text-align:right; font-variant-numeric:tabular-nums; }
+td .field-control { max-width:116px; }
+.empty { color:var(--muted); padding:27px 15px; text-align:center; line-height:1.55; }
+.subpage-stack { display:grid; gap:15px; }
+.summary-line { padding:14px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:9px; }
+.summary-line p { margin:0; color:var(--muted); font-size:.875rem; }
+.summary-line strong { color:var(--ink); }
+.admin-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+.form-body { padding:16px; }
+.form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.form-grid .wide { grid-column:1/-1; }
+.form-field { display:grid; gap:6px; color:var(--ink); font-size:.875rem; font-weight:635; }
+.field-control { min-height:39px; padding:7px 10px; border:1px solid #dcd9e9; background:#fff; color:var(--ink); border-radius:8px; width:100%; font-size:.93rem; }
+textarea.field-control { resize:vertical; }
+.form-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; margin-top:17px; }
+.helper { color:var(--muted); font-size:.83rem; margin:8px 0 0; }
+.error { color:var(--late); font-size:.88rem; margin:9px 0 0; }
+dl.details { display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px 16px; margin:0; font-size:.93rem; }
+dl.details dt { color:var(--muted); }
+dl.details dd { text-align:right; margin:0; font-weight:675; }
+dialog { width:min(490px,calc(100% - 30px)); max-height:calc(100% - 32px); overflow:auto; padding:0; border:1px solid var(--line); border-radius:15px; box-shadow:0 22px 70px #21194e42; color:var(--ink); }
+dialog::backdrop { background:#201b3b88; }
+dialog .panel-title { font-size:1.13rem; }
+dialog .panel-header { min-height:62px; }
+.dialog-body { padding:17px; }
+.dialog-body .section-gap { margin-top:16px; }
+.toast { position:fixed; z-index:8; right:22px; bottom:21px; padding:11px 16px; background:#282349; color:#fff; border-radius:10px; max-width:calc(100% - 44px); box-shadow:0 5px 18px #24204730; opacity:0; pointer-events:none; transform:translateY(5px); transition:opacity .15s,transform .15s; font-size:.9rem; }
+.toast.show { opacity:1; transform:none; }
+@media(max-width:1150px) {
+  .sidebar { width:196px; padding-inline:12px; }
+  .layout { margin-left:196px; }
+  .overview { grid-template-columns:minmax(0,1.42fr) minmax(280px,1fr); gap:12px; }
+  .panel-header { padding-inline:13px; }
+  .rooms-body { padding-inline:12px; }
+  .room-grid { gap:4px; }
+  .room small { font-size:.7rem; }
+  .floor { gap:5px; grid-template-columns:25px minmax(0,1fr); }
+}
+@media(max-width:950px) {
+  .overview { grid-template-columns:1fr; }
+  .metrics { gap:9px; }
+  .metric { padding-inline:12px; }
+  .room-grid { gap:7px; }
+}
+@media(max-width:740px) {
+  .sidebar { transform:translateX(-100%); visibility:hidden; width:min(250px,85vw); transition:transform .15s,visibility .15s; }
+  .sidebar.open { transform:none; visibility:visible; box-shadow:0 0 0 100vmax #201b3b70; }
+  .layout { margin:0; }
+  .topbar { padding:0 15px; height:58px; }
+  .menu-toggle { display:inline-grid !important; }
+  .top-left { display:flex; align-items:center; gap:9px; }
+  .crumb .ic,.crumb .crumb-prefix,.crumb .crumb-divider { display:none; }
+  main { padding:22px 14px 28px; }
+  .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .metric-number { font-size:1.65rem; }
+  .page-head { align-items:flex-start; margin-bottom:16px; flex-direction:column; gap:12px; }
+  .header-actions { justify-content:flex-start; }
+  .admin-grid { grid-template-columns:1fr; }
+}
+@media(max-width:420px) {
+  .top-actions { gap:6px; }
+  .top-actions .demo { display:none; }
+  .trend-row { grid-template-columns:50px minmax(25px,1fr) 132px; gap:6px; font-size:.75rem; }
+  .trend { padding-inline:11px; }
+  .room-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+  .floor { align-items:start; }
+  .floor-label { align-self:start; margin-top:7px; }
+  .room { height:47px; }
+}
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">ข้ามไปยังเนื้อหา</a>
+<aside id="sidebar" class="sidebar"></aside>
+<div class="layout">
+  <header id="topbar" class="topbar"></header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<dialog id="details" aria-labelledby="dialog-title"></dialog>
+<div id="notice" class="toast" role="status"></div>
+<script>"use strict";
+const paths = {
+  building: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-4h6v4M8 7h2m4 0h2M8 12h2m4 0h2"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  room: '<path d="M4 21h16m-14 0V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16m-4-9h.01"/>',
+  meter: '<path d="M5 18a9 9 0 1 1 14 0H5Zm7-5 4-4m-9 5h.01m5-7h.01m5 7h.01"/>',
+  bill: '<path d="M5 3l2 1.5L9 3l3 1.5L15 3l2 1.5L19 3v18l-2-1.5L15 21l-3-1.5L9 21l-2-1.5L5 21V3Zm4 6h6m-6 4h6m-6 4h3"/>',
+  chat: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.9A8.5 8.5 0 1 1 21 11.5ZM8 11.5h8"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M10 3h4l.7 2.5 2.2 1.3 2.5-.7 2 3.5-1.8 1.8v2.3l1.8 1.8-2 3.5-2.5-.7-2.2 1.3L14 22h-4l-.7-2.4-2.2-1.3-2.5.7-2-3.5 1.8-1.8v-2.3L2.6 9.6l2-3.5 2.5.7 2.2-1.3L10 3Z"/>',
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  chevron: '<path d="m7 10 5 5 5-5"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  wallet: '<path d="M20 7V5a2 2 0 0 0-2-2L5 7m-2 3a3 3 0 0 1 3-3h13a2 2 0 0 1 2 2v2m0 5v2a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V10Zm14 1h4a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-4a2.5 2.5 0 0 1 0-5Zm0 2.5h.01"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5m0 3.5h.01"/>',
+  wrench: '<path d="M14 7.5 17 5l2 2-2.5 3a4 4 0 0 0 4.2-4.7 5.2 5.2 0 0 1-6.5 6.5L6 20a2 2 0 0 1-2.8-2.8l8.2-8.2A5.2 5.2 0 0 1 18 2.5 4 4 0 0 0 14 7.5Z"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>'
+};
+const icon = (key, css = "") => `<svg class="ic ${css}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[key]}</svg>`;
+const periods = {
+  "2026-09": ["ก.ย. 69","กันยายน 2569"],
+  "2026-10": ["ต.ค. 69","ตุลาคม 2569"],
+  "2026-11": ["พ.ย. 69","พฤศจิกายน 2569"],
+  "2026-12": ["ธ.ค. 69","ธันวาคม 2569"]
+};
+const pageNames = {
+  overview:["ภาพรวม","grid"], rooms:["ห้องพัก","room"], meter:["จดมิเตอร์","meter"],
+  bills:["ใบแจ้งหนี้","bill"], slips:["สลิปและ LINE","chat"], settings:["ตั้งค่าหอพัก","settings"]
+};
+const roomLabels = { good:"จ่ายครบ", late:"เกินกำหนด", pending:"รอบันทึกชำระ", vacant:"ห้องว่าง", repair:"ปิดซ่อม" };
+const sampleDate = "2026-12-08";
+const storageKey = "rental-manager-ux-demo-v1";
+const currency = new Intl.NumberFormat("th-TH", {maximumFractionDigits:2});
+const num = value => currency.format(value);
+const money = value => "฿" + num(value);
+const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+})[char]);
+
+function seed() {
+  const rooms = [3,2,1].flatMap(floor => Array.from({length:8}, (_, i) => {
+    const id = String(floor * 100 + i + 1);
+    const status = ["105","207","306"].includes(id) ? "vacant" : id === "304" ? "repair" : "active";
+    return {id, floor, status, tenant:status === "active" ? `ผู้เช่าห้อง ${id}` : "", rent:floor === 3 ? 5500 : 4800};
+  }));
+  const occupied = rooms.filter(room => room.status === "active");
+  const currentDebt = {307:7400,305:7326,205:6784,102:4150,204:2840,308:2832,107:1840};
+  const invoices = Object.entries(periods).slice(0,3).flatMap(([month]) => {
+    const debts = month === "2026-11" ? currentDebt : month === "2026-10" ? {307:7046} : {};
+    const paidAmount = {"2026-09":118308,"2026-10":110356,"2026-11":86066}[month];
+    const paidCount = occupied.length - Object.keys(debts).length;
+    const each = Math.floor(paidAmount / paidCount);
+    let distributed = 0;
+    return occupied.map(room => {
+      const paid = !debts[room.id];
+      const amount = paid ? each + (distributed++ < paidAmount % paidCount ? 1 : 0) : debts[room.id];
+      return {id:`${month}-${room.id}`, month, room:room.id, tenant:room.tenant, amount, paid,
+        due:month === "2026-10" ? "2026-11-05" : month === "2026-11" ? "2026-12-05" : "2026-10-05"};
+    });
+  });
+  const meters = {};
+  for (const [i, month] of Object.keys(periods).slice(0,3).entries()) {
+    meters[month] = Object.fromEntries(occupied.map((room,index) => [
+      room.id, {water:100 + index*8 + i*5, electric:1200 + index*113 + i*78}
+    ]));
+  }
+  return {rooms,invoices,meters,slips:[],settings:{property:"บ้านสุขใจ",water:18,electric:7}};
+}
+function restore() {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    return saved ? JSON.parse(saved) : seed();
+  } catch {
+    return seed();
+  }
+}
+let data = restore();
+let page = "overview";
+let month = "2026-11";
+let roomFilter = "all";
+let invoiceFilter = "all";
+let allMonths = false;
+let roomQuery = "";
+let billQuery = "";
+let menuOpen = false;
+let toastTimer;
+let returnTarget;
+const sidebar = document.querySelector("#sidebar");
+const topbar = document.querySelector("#topbar");
+const main = document.querySelector("#main");
+const dialog = document.querySelector("#details");
+const notice = document.querySelector("#notice");
+
+function notify(message) {
+  clearTimeout(toastTimer);
+  notice.textContent = message;
+  notice.classList.add("show");
+  toastTimer = setTimeout(() => notice.classList.remove("show"), 2800);
+}
+function save(message) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data));
+    notify(message);
+  } catch {
+    notify("บันทึกไว้ชั่วคราวในแท็บนี้");
+  }
+}
+function stats(forMonth) {
+  const invoices = data.invoices.filter(item => item.month === forMonth);
+  const expected = invoices.reduce((sum,item) => sum + item.amount,0);
+  const paid = invoices.filter(item => item.paid).reduce((sum,item) => sum + item.amount,0);
+  return {invoices, expected, paid, pct:expected ? Math.round(100 * paid / expected) : 0};
+}
+const invoiceState = item => item.paid ? "good" : item.due < sampleDate ? "late" : "pending";
+const daysLate = item => Math.max(0, Math.round((Date.parse(sampleDate) - Date.parse(item.due)) / 86400000));
+const dateLabel = iso => new Intl.DateTimeFormat("th-TH",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(iso));
+const roomById = id => data.rooms.find(room => room.id === id);
+const invoicesFor = room => data.invoices.filter(item => item.room === room && item.month <= month);
+function outstanding() {
+  return data.invoices.filter(item => !item.paid && item.month <= month).sort((a,b) =>
+    a.due.localeCompare(b.due) || b.amount - a.amount || a.room.localeCompare(b.room));
+}
+function roomState(room) {
+  if (room.status !== "active") return {type:room.status, debt:0};
+  const invoices = invoicesFor(room.id);
+  const unpaid = invoices.filter(item => !item.paid);
+  const debt = unpaid.reduce((sum,item) => sum + item.amount,0);
+  if (unpaid.some(item => invoiceState(item) === "late")) return {type:"late",debt};
+  if (unpaid.length || !invoices.some(item => item.month === month)) return {type:"pending",debt};
+  return {type:"good",debt:0};
+}
+function roomStateLabel(room) {
+  const {type,debt} = roomState(room);
+  return type === "pending" && !debt ? "ยังไม่ออกบิล" : roomLabels[type];
+}
+function action(label, kind, id, css = "", glyph) {
+  return `<button type="button" class="btn ${css}" data-action="${kind}"${id ? ` data-id="${esc(id)}"` : ""}>${glyph ? icon(glyph) : ""}${label}</button>`;
+}
+function badge(label, style = "") {
+  return `<span class="badge ${style}">${label}</span>`;
+}
+function options(values, selected) {
+  return values.map(([value,label]) => `<option value="${esc(value)}"${value === selected ? " selected" : ""}>${esc(label)}</option>`).join("");
+}
+function select(label, attrs, choices, glyph) {
+  return `<span class="select-wrap${glyph ? " with-icon" : ""}">${glyph ? `<span class="select-icon">${icon(glyph)}</span>` : ""}<select aria-label="${esc(label)}" ${attrs}>${choices}</select>${icon("chevron","chevron")}</span>`;
+}
+function heading(title, description, actions = "") {
+  return `<div class="page-head"><div><h1>${title}</h1><p>${description}</p></div>${actions ? `<div class="header-actions">${actions}</div>` : ""}</div>`;
+}
+function panelHeader(title, subtitle = "", actionContent = "") {
+  return `<header class="panel-header"><div class="panel-heading"><h2 class="panel-title">${title}</h2>${subtitle ? `<p class="panel-sub">${subtitle}</p>` : ""}</div>${actionContent}</header>`;
+}
+function renderChrome() {
+  sidebar.classList.toggle("open",menuOpen);
+  sidebar.innerHTML = `<div class="brand"><span class="brand-symbol">${icon("building")}</span><div><div class="brand-name">Rental Manager</div><div class="brand-caption">ระบบจัดการหอพัก</div></div></div>
+    <div class="property">${icon("building")}<div class="property-copy"><div class="property-name">${esc(data.settings.property)}</div><div class="property-sub">อพาร์ตเมนต์ · ${data.rooms.length} ห้อง</div></div></div>
+    <p class="nav-caption">จัดการหอพัก</p><nav class="nav" aria-label="เมนูหลัก">${Object.entries(pageNames).map(([key,[label,glyph]]) =>
+      `<button type="button" data-action="nav" data-id="${key}"${page === key ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</button>`).join("")}</nav>
+    <div class="side-foot"><div class="user"><span class="avatar">${icon("user")}</span><div><strong>ผู้ดูแลหอพัก</strong><small>พื้นที่ทดลอง</small></div></div></div>`;
+  const periodsSelect = select("เลือกรอบบิล",'id="period"',options(Object.entries(periods).reverse().map(([id,[label]]) => [id,`รอบ ${label}`]),month),"calendar");
+  topbar.innerHTML = `<div class="top-left"><button type="button" class="icon-btn menu-toggle" aria-label="เปิดเมนูหลัก" aria-controls="sidebar" aria-expanded="${menuOpen}" data-action="menu">${icon("menu")}</button>
+    <div class="crumb">${icon("building")}<span class="crumb-prefix">จัดการหอพัก</span><span class="crumb-divider" aria-hidden="true">/</span><b>${pageNames[page][0]}</b></div></div>
+    <div class="top-actions"><span class="demo">ข้อมูลตัวอย่าง</span>${periodsSelect}</div>`;
+}
+function progress(pct, style = "") {
+  return `<span class="progress ${style}" role="progressbar" aria-label="สัดส่วนยอดที่เก็บได้" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></span>`;
+}
+function metric(label, value, meta, glyph, style = "") {
+  return `<article class="metric${style === "late" ? " alert" : ""}"><div class="metric-line"><h2 class="metric-label">${label}</h2><span class="metric-icon ${style}">${icon(glyph)}</span></div><p class="metric-number">${value}</p><div class="metric-meta">${meta}</div></article>`;
+}
+function floorPlan() {
+  const counts = {good:0,late:0,pending:0,vacant:0,repair:0};
+  const floors = [3,2,1].map(floor => `<div class="floor"><span class="floor-label">ชั้น ${floor}</span>
+    <div class="room-grid">${data.rooms.filter(room => room.floor === floor).map(room => {
+      const {type,debt} = roomState(room);
+      counts[type]++;
+      const label = roomStateLabel(room);
+      const subtitle = debt ? num(debt) : {good:icon("check"),repair:icon("wrench"),vacant:"ว่าง",pending:"รอบิล"}[type] ?? "";
+      return `<button type="button" class="room ${type}" title="ห้อง ${room.id} · ${label}${debt ? ` · ${money(debt)}` : ""}" aria-label="ห้อง ${room.id} ${label}${debt ? ` ${money(debt)}` : ""}" data-action="room" data-id="${room.id}"><strong>${room.id}</strong><small>${subtitle}</small></button>`;
+    }).join("")}</div></div>`).join("");
+  return `<div class="rooms-body"><div class="floor-list">${floors}</div>
+    <div class="legend">${Object.entries(counts).filter(([key,count]) => key !== "pending" || count > 0).map(([key,count]) =>
+      `<span class="legend-item"><i class="swatch ${key}"></i>${key === "pending" ? "รอบิล / ชำระ" : roomLabels[key]} <b>${count}</b></span>`).join("")}</div></div>`;
+}
+function followup(items, inRoom = false) {
+  if (!items.length) return '<div class="empty">ไม่มีบิลค้างชำระในรอบนี้</div>';
+  return `<ul class="follow-list">${(inRoom ? items : items.slice(0,4)).map(item => `<li>
+    <div class="follow-info"><span class="follow-name">ห้อง ${item.room}</span><small>${periods[item.month][0]} · ${daysLate(item) ? `<b>เกิน ${daysLate(item)} วัน</b>` : `ครบกำหนด ${dateLabel(item.due)}`}</small></div>
+    <span class="follow-amount">${money(item.amount)}</span>${action("รับชำระ","pay",item.id,"compact ghost")}</li>`).join("")}</ul>
+    ${inRoom ? "" : `<div class="follow-footer">${action(`ดูบิลค้างทั้งหมด ${items.length} รายการ`,"open-debts",null,"compact")}</div>`}`;
+}
+function trend() {
+  const monthsWithBills = Object.keys(periods).filter(key => stats(key).expected).slice(-3).reverse();
+  return `<div class="trend">${monthsWithBills.map(key => {
+    const info = stats(key);
+    return `<button type="button" class="trend-row" data-action="period" data-id="${key}" aria-pressed="${key === month}" aria-label="${periods[key][1]} เก็บได้ ${money(info.paid)} จาก ${money(info.expected)}">
+      <span class="period">${periods[key][0]}</span>${progress(info.pct,`trend-bar ${info.pct === 100 ? "good" : ""}`)}<span class="trend-value"><b>${money(info.paid)}</b> / ${num(info.expected)}</span></button>`;
+  }).join("")}</div>`;
+}
+function dashboard() {
+  const info = stats(month);
+  const debts = outstanding();
+  const dueRooms = new Set(debts.map(item => item.room)).size;
+  const occupied = data.rooms.filter(room => room.status === "active").length;
+  const debt = debts.reduce((sum,item) => sum + item.amount,0);
+  const description = `รอบบิล${periods[month][1]} · ${dueRooms ? `มี ${dueRooms} ห้องที่ต้องติดตาม` : "ไม่มีห้องค้างชำระ"}`;
+  return `${heading("ภาพรวมหอพัก",description,action("จดมิเตอร์","nav","meter","","meter") + action("ใบแจ้งหนี้","nav","bills","primary","bill"))}
+    <section class="metrics" aria-label="ตัวเลขสำคัญ">
+      ${metric("ยอดเรียกเก็บ",money(info.expected),`${info.invoices.length} ใบแจ้งหนี้`,"bill")}
+      ${metric("เก็บได้แล้ว",money(info.paid),`${progress(info.pct,"good")}<b>${info.pct}%</b>`,"wallet","good")}
+      ${metric("ยอดค้างสะสม",money(debt),`${debts.length} บิล · ${dueRooms} ห้อง`,"alert",debt ? "late" : "")}
+      ${metric("ห้องที่มีผู้เช่า",`${occupied}<small> / ${data.rooms.length} ห้อง</small>`,`อัตราเข้าพัก ${Math.round(occupied / data.rooms.length * 100)}%`,"room","blue")}
+    </section>
+    <div class="overview">
+      <section class="panel">${panelHeader("ผังห้องพัก","เลือกห้องเพื่อดูรายละเอียดและยอดค้าง",action("จัดการห้อง","nav","rooms","compact"))}${floorPlan()}</section>
+      <section class="panel">${panelHeader("ต้องติดตาม","แสดงบิลที่ครบกำหนดก่อน",badge(`${debts.length} บิล`,debts.length ? "late" : "good"))}${followup(debts)}</section>
+    </div>
+    <section class="panel">${panelHeader("ยอดเก็บเงินรายเดือน","ยอดที่ได้รับเทียบกับยอดเรียกเก็บ")}${trend()}</section>`;
+}
+function searchBox(id, label, value) {
+  return `<label class="search">${icon("search")}<input id="${id}" type="search" aria-label="${label}" placeholder="${label}" value="${esc(value)}"></label>`;
+}
+function filterSet(actionName, selected, values) {
+  return `<div class="filter-group">${values.map(([value,label]) => `<button type="button" class="filter" data-action="${actionName}" data-id="${value}" aria-pressed="${selected === value}">${label}</button>`).join("")}</div>`;
+}
+function table(columns, rows) {
+  return `<div class="table-scroll" role="region" aria-label="ตารางรายการ" tabindex="0"><table><thead><tr>${columns.map(column =>
+    `<th scope="col"${column.startsWith("#") ? ' class="num"' : ""}>${column.replace(/^#/,"")}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.join("") :
+    `<tr><td colspan="${columns.length}" class="empty">ไม่พบรายการที่ตรงกับตัวกรอง</td></tr>`}</tbody></table></div>`;
+}
+function roomTable() {
+  const query = roomQuery.trim().toLowerCase();
+  return table(["ห้อง","ผู้เช่า","สถานะห้อง / บิล","#ค่าเช่า / เดือน","จัดการ"], data.rooms
+    .filter(room => (roomFilter === "all" || room.status === roomFilter) && `${room.id} ${room.tenant}`.toLowerCase().includes(query))
+    .map(room => `<tr><td><strong>${room.id}</strong></td><td>${esc(room.tenant) || "—"}</td>
+      <td>${badge(roomStateLabel(room),roomState(room).type)}</td><td class="num">${money(room.rent)}</td><td>${action("รายละเอียด","room",room.id,"compact")}</td></tr>`));
+}
+function roomsPage() {
+  return `${heading("ห้องพัก",`${data.rooms.length} ห้อง · ${data.rooms.filter(room => room.status === "vacant").length} ห้องว่าง`)}
+    <div class="subpage-stack"><section class="panel">${panelHeader("ผังห้องทั้งหมด","เลือกเลขห้องเพื่อดูรายละเอียด")}${floorPlan()}</section>
+    <section class="panel" aria-label="รายการห้องพัก"><div class="filters">${filterSet("room-filter",roomFilter,[["all","ทั้งหมด"],["active","มีผู้เช่า"],["vacant","ห้องว่าง"],["repair","ปิดซ่อม"]])}${searchBox("room-search","ค้นหาเลขห้องหรือผู้เช่า",roomQuery)}</div><div id="room-table">${roomTable()}</div></section></div>`;
+}
+function invoiceTable() {
+  const query = billQuery.trim().toLowerCase();
+  const source = allMonths ? data.invoices.filter(item => item.month <= month) : stats(month).invoices;
+  const list = source.filter(item => {
+    const matches = `${item.room} ${item.tenant}`.toLowerCase().includes(query);
+    return matches && (invoiceFilter === "all" || (invoiceFilter === "unpaid" && !item.paid) || invoiceState(item) === invoiceFilter);
+  }).sort((a,b) => Number(a.paid) - Number(b.paid) || a.due.localeCompare(b.due) || a.room.localeCompare(b.room));
+  return table(["ห้อง","รอบบิล","ครบกำหนด","#ยอดเรียกเก็บ","สถานะ","จัดการ"],list.map(item => {
+    const state = invoiceState(item);
+    return `<tr><td><strong>${item.room}</strong></td><td>${periods[item.month][0]}</td><td>${dateLabel(item.due)}</td>
+      <td class="num">${money(item.amount)}</td><td>${badge(state === "good" ? "จ่ายแล้ว" : state === "late" ? "เกินกำหนด" : "รอชำระ",state)}</td>
+      <td>${action("ดูบิล","invoice",item.id,"compact")} ${item.paid ? "" : action("รับชำระ","pay",item.id,"compact ghost")}</td></tr>`;
+  }));
+}
+function billsPage() {
+  const info = stats(month);
+  const scope = allMonths ? `บิลสะสมถึงรอบ${periods[month][1]}` : `รอบ${periods[month][1]} · เรียกเก็บ ${money(info.expected)}`;
+  return `${heading("ใบแจ้งหนี้",scope,action("ออกบิลจากมิเตอร์","generate-open",null,"primary","bill"))}
+    <section class="panel" aria-label="รายการใบแจ้งหนี้"><div class="filters">
+      ${filterSet("bill-filter",invoiceFilter,[["all","ทั้งหมด"],["unpaid","ยังไม่ชำระ"],["late","เกินกำหนด"],["good","ชำระแล้ว"]])}
+      <div class="button-row">${select("ขอบเขตรอบบิล",'id="bill-scope"',options([["current","รอบที่เลือก"],["all","ทุกเดือนถึงรอบนี้"]],allMonths ? "all" : "current"))}${searchBox("bill-search","ค้นหาเลขห้องหรือผู้เช่า",billQuery)}</div></div>
+      <div id="bill-table">${invoiceTable()}</div></section>`;
+}
+function previousMeter(room) {
+  const latest = Object.keys(data.meters).filter(key => key < month && data.meters[key][room]).sort().at(-1);
+  return latest ? data.meters[latest][room] : {water:95,electric:1122};
+}
+function meterPage() {
+  const occupied = data.rooms.filter(room => room.status === "active");
+  const current = data.meters[month] ?? {};
+  const locked = stats(month).invoices.length > 0;
+  const rows = occupied.map(room => {
+    const prev = previousMeter(room.id);
+    const value = current[room.id] ?? {};
+    const reading = (key,label) => `<input class="field-control" aria-label="${label} ห้อง ${room.id}" name="${key}-${room.id}" type="number" min="${prev[key]}" max="100000000" step="1" inputmode="numeric" placeholder="—" value="${value[key] ?? ""}"${locked ? " readonly" : ""}>`;
+    return `<tr data-meter-room="${room.id}"><td><strong>${room.id}</strong></td><td>${esc(room.tenant)}</td><td class="num">${num(prev.water)}</td><td>${reading("water","มิเตอร์น้ำล่าสุด")}</td>
+      <td class="num">${num(prev.electric)}</td><td>${reading("electric","มิเตอร์ไฟล่าสุด")}</td></tr>`;
+  });
+  return `${heading("จดมิเตอร์",`รอบ${periods[month][1]} · ${occupied.length} ห้องที่มีผู้เช่า`,
+    locked ? action("ดูใบแจ้งหนี้","nav","bills","primary","bill") : action("เติมเลขตัวอย่าง","meter-fill",null,"","plus") + action("ออกใบแจ้งหนี้","generate-open",null,"primary","bill"))}
+    <form id="meter-form" class="panel" data-form="meter">
+      <div class="summary-line"><p><strong>บันทึกแล้ว ${Object.keys(current).filter(key => roomById(key)?.status === "active").length} / ${occupied.length} ห้อง</strong> · น้ำ ${money(data.settings.water)} / หน่วย · ไฟ ${money(data.settings.electric)} / หน่วย</p>
+      ${locked ? badge("ออกบิลรอบนี้แล้ว","good") : '<button class="btn primary" type="submit">บันทึกมิเตอร์</button>'}</div>
+      ${table(["ห้อง","ผู้เช่า","#น้ำครั้งก่อน","น้ำล่าสุด","#ไฟครั้งก่อน","ไฟล่าสุด"],rows)}
+      <p class="error form-body" role="alert" hidden></p>
+    </form>`;
+}
+function slipsPage() {
+  const due = outstanding();
+  const selectBills = options(due.map(item => [item.id,`ห้อง ${item.room} · ${periods[item.month][0]} · ${money(item.amount)}`]),due[0]?.id);
+  const billSelect = (id,label) => select(label,`id="${id}" name="invoice" required`,selectBills);
+  const slipRows = data.slips.map(slip => {
+    const attachedInvoice = data.invoices.find(item => item.id === slip.invoice);
+    return `<tr><td>${esc(slip.file)}</td><td>${attachedInvoice ? attachedInvoice.room : "—"}</td><td>${attachedInvoice ? periods[attachedInvoice.month][0] : "—"}</td>
+      <td>${slip.checked ? badge("ตรวจแล้ว","good") : attachedInvoice?.paid ? badge("บิลชำระแล้ว","good") : badge("รอตรวจ","pending")}</td>
+      <td>${!slip.checked && attachedInvoice && !attachedInvoice.paid ? action("ตรวจและรับชำระ","review-slip",slip.id,"compact") : "—"}</td></tr>`;
+  });
+  return `${heading("สลิปและ LINE","ตรวจรายการสลิปและเตรียมข้อความแจ้งยอดค้าง")}
+    <div class="subpage-stack"><div class="admin-grid">
+      <section class="panel">${panelHeader("บันทึกสลิปตัวอย่าง")}<form class="form-body" data-form="slip">
+        ${due.length ? `<div class="form-grid"><div class="form-field wide">ใบแจ้งหนี้${billSelect("slip-bill","ใบแจ้งหนี้ของสลิป")}</div>
+          <label class="form-field wide">ไฟล์สลิป<input class="field-control" type="file" accept="image/*,application/pdf" name="file" required></label></div>
+          <p class="helper">ต้นแบบบันทึกเฉพาะชื่อไฟล์ในเบราว์เซอร์</p>
+          <div class="form-actions"><button class="btn primary" type="submit">เพิ่มเข้ารายการตรวจ</button></div>` : '<p class="helper">ไม่มีบิลค้างชำระให้บันทึกสลิป</p>'}</form></section>
+      <section class="panel">${panelHeader("ร่างข้อความสำหรับ LINE")}<div class="form-body">
+        ${due.length ? `<div class="form-grid"><div class="form-field wide">ใบแจ้งหนี้${billSelect("line-bill","ใบแจ้งหนี้สำหรับข้อความ LINE")}</div>
+          <label class="form-field wide">ข้อความ<textarea id="line-message" class="field-control" rows="4"><\/textarea></label></div>
+          <p class="helper">คัดลอกข้อความไปส่งใน LINE ได้</p><div class="form-actions">${action("คัดลอกข้อความ","copy-line",null,"primary","copy")}</div>` : '<p class="helper">ไม่มีบิลค้างชำระให้ร่างข้อความ</p>'}</div></section>
+    </div><section class="panel">${panelHeader("รายการสลิป",`${data.slips.length} รายการ`)}${data.slips.length ? table(["ชื่อไฟล์","ห้อง","รอบ","สถานะ","จัดการ"],slipRows) : '<div class="empty">ยังไม่มีรายการสลิป</div>'}</section></div>`;
+}
+function settingsPage() {
+  const settings = data.settings;
+  return `${heading("ตั้งค่าหอพัก","แก้ไขชื่อที่แสดงและอัตราค่าน้ำค่าไฟสำหรับบิลใหม่")}
+    <section class="panel">${panelHeader("ข้อมูลหอพัก")}<form class="form-body" data-form="settings">
+    <div class="form-grid"><label class="form-field wide">ชื่อหอพัก<input class="field-control" name="property" required maxlength="60" value="${esc(settings.property)}"></label>
+      <label class="form-field">ค่าน้ำ (บาท / หน่วย)<input class="field-control" name="water" type="number" min="0" max="1000" step="0.01" required value="${settings.water}"></label>
+      <label class="form-field">ค่าไฟ (บาท / หน่วย)<input class="field-control" name="electric" type="number" min="0" max="1000" step="0.01" required value="${settings.electric}"></label></div>
+    <div class="form-actions"><button class="btn primary" type="submit">บันทึกการตั้งค่า</button></div></form></section>`;
+}
+function lineDraft() {
+  const selectBox = document.querySelector("#line-bill");
+  const message = document.querySelector("#line-message");
+  if (!selectBox || !message) return;
+  const item = data.invoices.find(invoice => invoice.id === selectBox.value);
+  if (!item) return;
+  message.value = `สวัสดีค่ะ ขอแจ้งยอดค่าเช่าห้อง ${item.room} รอบ${periods[item.month][1]} ยอดคงเหลือ ${money(item.amount)} ครบกำหนด ${dateLabel(item.due)} หากชำระแล้ว รบกวนแนบสลิปเพื่อให้ทางหอพักตรวจสอบ ขอบคุณค่ะ`;
+}
+function render() {
+  renderChrome();
+  main.innerHTML = {overview:dashboard,rooms:roomsPage,meter:meterPage,bills:billsPage,slips:slipsPage,settings:settingsPage}[page]();
+  if (page === "slips") lineDraft();
+}
+function go(next) {
+  page = next;
+  menuOpen = false;
+  if (page === "bills") { invoiceFilter = "all"; allMonths = false; billQuery = ""; }
+  render();
+  window.scrollTo({top:0});
+  main.focus({preventScroll:true});
+}
+function field(label, control, css = "") {
+  return `<label class="form-field ${css}">${label}${control}</label>`;
+}
+function modal(title, body, from) {
+  if (!dialog.open) returnTarget = from ?? document.activeElement;
+  dialog.innerHTML = `<header class="panel-header"><h2 id="dialog-title" class="panel-title">${title}</h2>
+    <button type="button" class="icon-btn" aria-label="ปิดหน้าต่าง" data-action="close">${icon("close")}</button></header><div class="dialog-body">${body}</div>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector("button").focus();
+}
+function roomDetail(id, from) {
+  const room = roomById(id);
+  if (!room) return;
+  const list = invoicesFor(id).filter(item => !item.paid).sort((a,b) => a.due.localeCompare(b.due));
+  const summary = `<dl class="details"><dt>ผู้เช่า</dt><dd>${esc(room.tenant) || "—"}</dd><dt>สถานะ</dt><dd>${badge(roomStateLabel(room),roomState(room).type)}</dd>
+    <dt>ค่าเช่า / เดือน</dt><dd>${money(room.rent)}</dd><dt>ยอดค้างถึงรอบที่เลือก</dt><dd>${money(roomState(room).debt || list.reduce((sum,item) => sum + item.amount,0))}</dd></dl>`;
+  modal(`ห้อง ${id} · ชั้น ${room.floor}`,`${summary}
+    ${list.length ? `<section class="section-gap"><h3 class="panel-title">บิลค้างชำระ</h3>${followup(list,true)}</section>` : ""}
+    <div class="form-actions">${action("แก้ไขข้อมูลห้อง","edit-room",id)}</div>`,from);
+}
+function editRoom(id, from) {
+  const room = roomById(id);
+  if (!room) return;
+  modal(`แก้ไขห้อง ${id}`,`<form data-form="room" data-id="${id}"><div class="form-grid">
+    <div class="form-field wide">สถานะห้อง${select("สถานะห้อง",'name="status"',options([["active","มีผู้เช่า"],["vacant","ห้องว่าง"],["repair","ปิดซ่อม"]],room.status))}</div>
+    ${field("ชื่อผู้เช่า",`<input class="field-control" name="tenant" maxlength="80" value="${esc(room.tenant)}">`,"wide")}
+    ${field("ค่าเช่ารายเดือน (บาท)",`<input class="field-control" name="rent" type="number" min="0" max="1000000" step="0.01" required value="${room.rent}">`,"wide")}
+    </div><p class="error" role="alert" hidden></p><div class="form-actions">${action("ยกเลิก","close")}<button class="btn primary" type="submit">บันทึกห้องพัก</button></div></form>`,from);
+}
+function invoiceDetails(item) {
+  return `<dl class="details"><dt>ห้อง</dt><dd>${item.room}</dd><dt>ผู้เช่า</dt><dd>${esc(item.tenant)}</dd><dt>รอบบิล</dt><dd>${periods[item.month][1]}</dd>
+  <dt>วันครบกำหนด</dt><dd>${dateLabel(item.due)}</dd>${item.breakdown ? `<dt>ค่าเช่า</dt><dd>${money(item.breakdown.rent)}</dd>
+  <dt>ค่าน้ำ · ${num(item.breakdown.waterUnits)} หน่วย</dt><dd>${money(item.breakdown.water)}</dd>
+  <dt>ค่าไฟ · ${num(item.breakdown.electricUnits)} หน่วย</dt><dd>${money(item.breakdown.electric)}</dd>` : ""}
+  <dt>ยอดเรียกเก็บ</dt><dd>${money(item.amount)}</dd>${item.payment ? `<dt>วันที่รับชำระ</dt><dd>${dateLabel(item.payment.date)}</dd><dt>ช่องทาง</dt><dd>${esc(item.payment.method)}</dd>` : ""}</dl>`;
+}
+function invoiceDetail(id, from) {
+  const item = data.invoices.find(invoice => invoice.id === id);
+  if (!item) return;
+  modal(`ใบแจ้งหนี้ห้อง ${item.room}`,`${invoiceDetails(item)}<div class="form-actions">${item.paid ? badge("จ่ายแล้ว","good") :
+    action("รับชำระ","pay",id,"primary","wallet")}</div>`,from);
+}
+function payment(id, from, slip) {
+  const item = data.invoices.find(invoice => invoice.id === id && !invoice.paid);
+  if (!item) return;
+  modal(`รับชำระห้อง ${item.room}`,`<form data-form="payment" data-id="${esc(id)}"${slip ? ` data-slip="${esc(slip.id)}"` : ""}>
+      ${invoiceDetails(item)}
+      <div class="form-grid section-gap">
+        ${field("วันที่รับชำระ",`<input class="field-control" type="date" name="date" value="${sampleDate}" required>`)}
+        <div class="form-field">ช่องทาง${select("ช่องทางที่รับชำระ",'name="method"',options([["โอนเงิน","โอนเงิน"],["เงินสด","เงินสด"]],"โอนเงิน"))}</div>
+      </div>${slip ? `<p class="helper">รายการสลิป ${esc(slip.file)}</p>` : ""}
+      <p class="helper">บันทึกยอดเต็มจำนวนในข้อมูลทดลอง</p>
+      <div class="form-actions">${action("ยกเลิก","close")}<button class="btn primary" type="submit">ยืนยันรับชำระ</button></div></form>`,from);
+}
+function amountFor(room, current) {
+  const prev = previousMeter(room.id);
+  const waterUnits = current.water - prev.water;
+  const electricUnits = current.electric - prev.electric;
+  const roundMoney = value => Math.round(value * 100) / 100;
+  const water = roundMoney(waterUnits * data.settings.water);
+  const electric = roundMoney(electricUnits * data.settings.electric);
+  return {amount:roundMoney(room.rent + water + electric),breakdown:{rent:room.rent,waterUnits,electricUnits,water,electric}};
+}
+function generate(from) {
+  if (stats(month).invoices.length) {
+    modal("รอบนี้ออกใบแจ้งหนี้แล้ว",`<p class="helper">เลือกรอบ ธ.ค. 69 เพื่อทดลองจดมิเตอร์และออกบิลใหม่</p><div class="form-actions">${action("ปิด","close")}${month !== "2026-12" ? action("ไปรอบ ธ.ค. 69","new-meter","2026-12","primary") : ""}</div>`,from);
+    return;
+  }
+  const active = data.rooms.filter(room => room.status === "active");
+  const ready = data.meters[month] ?? {};
+  if (!active.length || active.some(room => !ready[room.id])) {
+    modal("บันทึกเลขมิเตอร์ก่อนออกบิล",`<p class="helper">ใส่เลขมิเตอร์น้ำและไฟของห้องที่มีผู้เช่าให้ครบ แล้วกดบันทึกมิเตอร์</p><div class="form-actions">${action("ไปจดมิเตอร์","new-meter",month,"primary","meter")}</div>`,from);
+    return;
+  }
+  const amount = active.reduce((sum,room) => sum + amountFor(room,ready[room.id]).amount,0);
+  modal("ยืนยันออกใบแจ้งหนี้",`<form data-form="generate"><dl class="details"><dt>รอบบิล</dt><dd>${periods[month][1]}</dd><dt>จำนวนบิล</dt><dd>${active.length} ใบ</dd><dt>ยอดเรียกเก็บรวม</dt><dd>${money(amount)}</dd></dl>
+    <div class="form-actions">${action("ยกเลิก","close")}<button class="btn primary" type="submit">ออกใบแจ้งหนี้</button></div></form>`,from);
+}
+function saveMeters(form) {
+  if (stats(month).invoices.length) return;
+  const formData = new FormData(form);
+  const readings = {};
+  const error = form.querySelector(".error");
+  for (const room of data.rooms.filter(item => item.status === "active")) {
+    const water = formData.get(`water-${room.id}`);
+    const electric = formData.get(`electric-${room.id}`);
+    if (water === "" && electric === "") continue;
+    if (water === "" || electric === "") {
+      error.textContent = `ห้อง ${room.id} ต้องกรอกทั้งเลขมิเตอร์น้ำและไฟ`;
+      error.hidden = false;
+      error.scrollIntoView({block:"nearest"});
+      return;
+    }
+    readings[room.id] = {water:Number(water),electric:Number(electric)};
+  }
+  data.meters[month] = readings;
+  save(`บันทึกมิเตอร์แล้ว ${Object.keys(readings).length} ห้อง`);
+  render();
+}
+document.addEventListener("submit",event => {
+  const form = event.target.closest("form[data-form]");
+  if (!form) return;
+  event.preventDefault();
+  const values = new FormData(form);
+  switch (form.dataset.form) {
+    case "meter": saveMeters(form); return;
+    case "payment": {
+      const invoice = data.invoices.find(item => item.id === form.dataset.id);
+      if (!invoice || invoice.paid) return;
+      invoice.paid = true;
+      invoice.payment = {date:values.get("date"),method:values.get("method")};
+      const slip = data.slips.find(item => item.id === form.dataset.slip);
+      if (slip) slip.checked = true;
+      dialog.close();
+      save(`บันทึกรับชำระห้อง ${invoice.room} แล้ว`);
+      render();
+      return;
+    }
+    case "room": {
+      const room = roomById(form.dataset.id);
+      const status = values.get("status");
+      const tenant = values.get("tenant").trim();
+      if (status === "active" && !tenant) {
+        const error = form.querySelector(".error");
+        error.textContent = "กรอกชื่อผู้เช่าสำหรับห้องที่มีผู้เช่า";
+        error.hidden = false;
+        form.elements.tenant.focus();
+        return;
+      }
+      Object.assign(room,{status,tenant:status === "active" ? tenant : "",rent:Number(values.get("rent"))});
+      dialog.close();
+      save(`บันทึกข้อมูลห้อง ${room.id} แล้ว`);
+      render();
+      return;
+    }
+    case "generate": {
+      if (stats(month).invoices.length) return;
+      const ready = data.meters[month];
+      const active = data.rooms.filter(room => room.status === "active");
+      if (!ready || !active.length || active.some(room => !ready[room.id])) return;
+      const due = new Date(`${month}-05T00:00:00Z`);
+      due.setUTCMonth(due.getUTCMonth() + 1);
+      data.invoices.push(...active.map(room => ({
+        id:`${month}-${room.id}`,month,room:room.id,tenant:room.tenant,paid:false,due:due.toISOString().slice(0,10),...amountFor(room,ready[room.id])
+      })));
+      dialog.close();
+      save(`ออกใบแจ้งหนี้แล้ว ${active.length} ใบ`);
+      go("bills");
+      return;
+    }
+    case "slip": {
+      const file = values.get("file");
+      if (!file?.name) return;
+      data.slips.push({id:`${Date.now()}-${data.slips.length}`,file:file.name,invoice:values.get("invoice"),checked:false});
+      save("เพิ่มรายการสลิปแล้ว");
+      render();
+      return;
+    }
+    case "settings": {
+      const property = values.get("property").trim();
+      if (!property) {
+        form.elements.property.value = "";
+        form.elements.property.reportValidity();
+        return;
+      }
+      data.settings = {property,water:Number(values.get("water")),electric:Number(values.get("electric"))};
+      save("บันทึกการตั้งค่าแล้ว");
+      render();
+    }
+  }
+});
+document.addEventListener("change",event => {
+  if (event.target.id === "period") {
+    month = event.target.value;
+    render();
+    document.querySelector("#period").focus();
+  }
+  if (event.target.id === "bill-scope") {
+    allMonths = event.target.value === "all";
+    document.querySelector("#bill-table").innerHTML = invoiceTable();
+  }
+  if (event.target.id === "line-bill") lineDraft();
+});
+document.addEventListener("input",event => {
+  if (event.target.id === "room-search") {
+    roomQuery = event.target.value;
+    document.querySelector("#room-table").innerHTML = roomTable();
+  }
+  if (event.target.id === "bill-search") {
+    billQuery = event.target.value;
+    document.querySelector("#bill-table").innerHTML = invoiceTable();
+  }
+});
+document.addEventListener("click",async event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) {
+    if (menuOpen && !sidebar.contains(event.target)) { menuOpen = false; renderChrome(); }
+    return;
+  }
+  const {action:kind,id} = button.dataset;
+  switch (kind) {
+    case "nav": go(id); break;
+    case "close": dialog.close(); break;
+    case "menu":
+      menuOpen = !menuOpen;
+      renderChrome();
+      (menuOpen ? sidebar.querySelector('[aria-current="page"]') : topbar.querySelector(".menu-toggle")).focus();
+      break;
+    case "room": roomDetail(id,button); break;
+    case "edit-room": editRoom(id,button); break;
+    case "invoice": invoiceDetail(id,button); break;
+    case "pay": payment(id,button); break;
+    case "review-slip": {
+      const slip = data.slips.find(item => item.id === id);
+      if (slip) payment(slip.invoice,button,slip);
+      break;
+    }
+    case "period":
+      month = id;
+      render();
+      document.querySelector(`[data-action="period"][data-id="${id}"]`)?.focus({preventScroll:true});
+      break;
+    case "open-debts":
+      go("bills");
+      allMonths = true;
+      invoiceFilter = "unpaid";
+      render();
+      main.focus({preventScroll:true});
+      break;
+    case "room-filter":
+    case "bill-filter": {
+      if (kind === "room-filter") {
+        roomFilter = id;
+        document.querySelector("#room-table").innerHTML = roomTable();
+      } else {
+        invoiceFilter = id;
+        document.querySelector("#bill-table").innerHTML = invoiceTable();
+      }
+      button.closest(".filter-group").querySelectorAll("button").forEach(filter => filter.setAttribute("aria-pressed",String(filter === button)));
+      break;
+    }
+    case "new-meter":
+      dialog.close();
+      month = id;
+      go("meter");
+      break;
+    case "meter-fill":
+      document.querySelectorAll("[data-meter-room]").forEach((row,index) => {
+        const room = row.dataset.meterRoom;
+        const prev = previousMeter(room);
+        const water = row.querySelector(`[name="water-${room}"]`);
+        const electric = row.querySelector(`[name="electric-${room}"]`);
+        if (!water.value) water.value = prev.water + 4 + index % 6;
+        if (!electric.value) electric.value = prev.electric + 65 + index * 3;
+      });
+      notify("เติมเลขตัวอย่างแล้ว กดบันทึกมิเตอร์เพื่อใช้ข้อมูล");
+      break;
+    case "generate-open": generate(button); break;
+    case "copy-line": {
+      const message = document.querySelector("#line-message");
+      try {
+        await navigator.clipboard.writeText(message.value);
+        notify("คัดลอกข้อความแล้ว");
+      } catch {
+        message.focus();
+        message.select();
+        notify("เลือกข้อความแล้ว ใช้คำสั่งคัดลอกในเบราว์เซอร์");
+      }
+      break;
+    }
+  }
+});
+document.addEventListener("keydown",event => {
+  if (event.key === "Escape" && menuOpen) {
+    menuOpen = false;
+    renderChrome();
+    topbar.querySelector(".menu-toggle").focus();
+  }
+});
+dialog.addEventListener("close",() => {
+  if (returnTarget?.isConnected && !dialog.contains(returnTarget)) returnTarget.focus({preventScroll:true});
+  else main.focus({preventScroll:true});
+  returnTarget = null;
+});
+render();
+</script>
+</body>
+</html>
