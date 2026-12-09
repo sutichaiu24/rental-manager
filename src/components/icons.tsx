@@ -16,7 +16,14 @@ const PATHS = {
       <rect x="14" y="14" width="7" height="7" rx="1" />
     </>
   ),
-  room: <path d="M4 21h16m-14 0V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16m-4-9h.01" />,
+  // cute door: rounded top, pink heart window, round knob
+  room: (
+    <>
+      <path d="M4 21h16M6 21V9a6 6 0 0 1 12 0v12" />
+      <path d="M12 13.8c-2.3-1.35-3.5-2.8-3.5-4.25a1.75 1.75 0 0 1 3.5-.6 1.75 1.75 0 0 1 3.5.6c0 1.45-1.2 2.9-3.5 4.25Z" fill="#ff8fb1" stroke="none" />
+      <path d="M15 16.5h.01" strokeWidth="2.6" />
+    </>
+  ),
   meter: <path d="M5 18a9 9 0 1 1 14 0H5Zm7-5 4-4m-9 5h.01m5-7h.01m5 7h.01" />,
   bill: <path d="M5 3l2 1.5L9 3l3 1.5L15 3l2 1.5L19 3v18l-2-1.5L15 21l-3-1.5L9 21l-2-1.5L5 21V3Zm4 6h6m-6 4h6m-6 4h3" />,
   chat: <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.9A8.5 8.5 0 1 1 21 11.5ZM8 11.5h8" />,
