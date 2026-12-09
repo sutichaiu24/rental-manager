@@ -58,7 +58,7 @@ function Tile({ room, state, onClick }: { room: Room; state: RoomState; onClick:
   const kind = TILE[state.tone]
   const label = ROOM_TONE_LABEL[state.tone]
   const debt = state.owed > 0 ? ` · ${baht(state.owed)}` : ''
-  const sub = state.owed > 0 ? num(state.owed) : kind === 'good' ? <Icon name="check" /> : kind === 'repair' ? <Icon name="wrench" /> : kind === 'vacant' ? 'ว่าง' : 'รอบิล'
+  const sub = state.owed > 0 ? num(state.owed) : kind === 'good' ? <Icon name="smile" /> : kind === 'repair' ? <Icon name="wrench" /> : kind === 'vacant' ? 'ว่าง' : 'รอบิล'
   return (
     <button type="button" className={`room ${kind}`} title={`ห้อง ${room.number} · ${label}${debt}`} aria-label={`ห้อง ${room.number} ${label}${debt}`} onClick={onClick}>
       <strong>{room.number}</strong>

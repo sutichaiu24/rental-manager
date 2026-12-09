@@ -206,11 +206,13 @@
   .floor { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 7px; }
   .floor-label { align-self: center; color: var(--muted); font-size: .75rem; white-space: nowrap; font-weight: 660; }
   .room-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
-  .room { min-width: 0; height: 59px; background: var(--good-soft); padding: 6px 2px; border: 1px solid #d0eade; color: var(--good); border-radius: 8px; display: grid; justify-items: center; align-content: center; gap: 3px; overflow: hidden; cursor: pointer; }
+  /* each room is a little arched door, like the rooms menu icon */
+  .room { min-width: 0; height: 59px; background: var(--good-soft); padding: 8px 2px 5px; border: 1px solid #d0eade; color: var(--good); border-radius: 50% 50% 9px 9px / 22px 22px 9px 9px; display: grid; justify-items: center; align-content: center; gap: 3px; overflow: hidden; cursor: pointer; }
   .room:hover { box-shadow: inset 0 0 0 1px currentColor; }
   .room strong { font-family: var(--font-figure); font-size: 1.04rem; font-weight: 760; line-height: 1.05; letter-spacing: -.02em; }
   .room small { font-size: .75rem; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .room small .ic { width: 13px; height: 13px; }
+  .room.good small .ic { width: 16px; height: 16px; }
   .room.late { background: var(--bad-soft); color: var(--bad); border-color: #f5d4dc; }
   .room.pending { color: var(--warn); background: var(--warn-soft); border-color: #f1dfbf; }
   .room.vacant { background: #fafafd; color: #616279; border: 1px dashed #cbc9dd; }
@@ -218,7 +220,7 @@
   .legend { margin-top: 16px; padding-top: 11px; border-top: 1px solid var(--line-soft); display: flex; align-items: center; flex-wrap: wrap; gap: 6px 13px; color: var(--muted); font-size: .78rem; }
   .legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
   .legend-item b { color: var(--ink); }
-  .swatch { width: 10px; height: 10px; border-radius: 3px; border: 1px solid; flex: none; }
+  .swatch { width: 10px; height: 11px; border-radius: 5px 5px 2px 2px; border: 1px solid; flex: none; }
   .swatch.good { background: #d3eedd; border-color: #a8d8be; }
   .swatch.late { background: #ffd7df; border-color: #e9a6b6; }
   .swatch.pending { background: var(--warn-soft); border-color: #eacb8b; }
@@ -354,6 +356,8 @@
   .sb-new::before { display: inline-block; animation: sb-twinkle 1.3s ease-in-out infinite; }
   @keyframes sb-shine { 0%, 35% { background-position: 100% 0; } 75%, 100% { background-position: 0 0; } }
   @keyframes sb-twinkle { 0%, 100% { transform: scale(.75) rotate(0); opacity: .7; } 50% { transform: scale(1.2) rotate(90deg); opacity: 1; } }
+  .room { transition: transform .15s ease-out; }
+  .room:hover { transform: translateY(-2px); }
   @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

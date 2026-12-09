@@ -47,6 +47,16 @@ const PATHS = {
   ),
   chevron: <path d="m7 10 5 5 5-5" />,
   check: <path d="m5 12 4 4L19 6" />,
+  // happy face for paid rooms on the floor plan, with pink cheeks
+  smile: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14.2a4.5 4.5 0 0 0 7 0" />
+      <path d="M9 9.8h.01M15 9.8h.01" strokeWidth="2.8" />
+      <circle cx="7.2" cy="13.4" r="1.4" fill="#ff8fb1" stroke="none" />
+      <circle cx="16.8" cy="13.4" r="1.4" fill="#ff8fb1" stroke="none" />
+    </>
+  ),
   wallet: <path d="M20 7V5a2 2 0 0 0-2-2L5 7m-2 3a3 3 0 0 1 3-3h13a2 2 0 0 1 2 2v2m0 5v2a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V10Zm14 1h4a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-4a2.5 2.5 0 0 1 0-5Zm0 2.5h.01" />,
   alert: (
     <>
