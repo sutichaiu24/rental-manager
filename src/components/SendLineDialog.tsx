@@ -62,7 +62,7 @@ export function SendLineDialog({ open, onClose }: { open: boolean; onClose: () =
         </>
       }
     >
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-panel p-1">
+      <div className="chips fill mb-4" role="group" aria-label="เลือกสิ่งที่จะส่ง">
         {(
           [
             ['bill', `บิลที่ยังไม่ได้ส่ง (${bills.length})`],
@@ -73,7 +73,8 @@ export function SendLineDialog({ open, onClose }: { open: boolean; onClose: () =
             key={k}
             type="button"
             onClick={() => setKind(k)}
-            className={`h-10 rounded-md px-2 text-[15px] transition ${kind === k ? 'bg-bg font-medium shadow-sm' : 'text-muted hover:text-ink'}`}
+            className="chip"
+            aria-pressed={kind === k}
           >
             {label}
           </button>
@@ -87,13 +88,13 @@ export function SendLineDialog({ open, onClose }: { open: boolean; onClose: () =
       </p>
 
       {list.length === 0 ? (
-        <p className="rounded-lg bg-good/10 p-4 text-center text-good">{kind === 'bill' ? 'ส่งบิลรอบนี้ครบทุกห้องแล้ว' : 'ไม่มีห้องเกินกำหนด'}</p>
+        <p className="rounded-[10px] bg-good-soft p-4 text-center text-good">{kind === 'bill' ? 'ส่งบิลรอบนี้ครบทุกห้องแล้ว' : 'ไม่มีห้องเกินกำหนด'}</p>
       ) : (
         <>
           {linked.length > 0 && (
             <ul className="mb-4 flex flex-wrap gap-1.5">
               {linked.map((i) => (
-                <li key={i.id} className="inline-flex h-8 items-center gap-1 rounded-full bg-good/10 px-3 text-sm text-good">
+                <li key={i.id} className="inline-flex h-8 items-center gap-1 rounded-full bg-good-soft px-3 text-sm text-good">
                   <Check size={14} />
                   <span className="num">{st.rooms.find((r) => r.id === i.roomId)?.number}</span>
                   {kind === 'reminder' && <span className="text-good/80">{periodLabel(i.period, true)}</span>}

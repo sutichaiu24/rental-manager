@@ -57,19 +57,22 @@
   --font-doc: "Sarabun", "Noto Sans Thai", sans-serif;
 }
 
-* { min-width: 0; }
-html { background: var(--canvas); }
-body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.48; overflow-x: clip; -webkit-font-smoothing: antialiased; }
-input, select, textarea, button { font: inherit; color: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: default; }
-:focus-visible { outline: 3px solid #8171ec; outline-offset: 3px; }
+/* element defaults live in the base layer so the component classes below always win over them */
+@layer base {
+  * { min-width: 0; }
+  html { background: var(--canvas); }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.48; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid #8171ec; outline-offset: 3px; }
+  h1, h2, h3 { text-wrap: balance; }
+  input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+}
 .num { font-variant-numeric: tabular-nums; }
 .nowrap { white-space: nowrap; }
-h1, h2, h3 { text-wrap: balance; }
 .lucide { stroke-width: 1.75; }
-input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 @layer components {
   .ic { width: 20px; height: 20px; flex: none; vertical-align: middle; }
@@ -93,7 +96,15 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   .sb-nav a:hover { background: #ffffff0c; }
   .sb-nav a[aria-current="page"] { background: #5145a1; color: #fff; border-color: #6d61ba; }
   .sb-nav .ic { width: 18px; height: 18px; }
+  /* the pending-slip count sits on the menu icon, so the LINE "new" pill keeps the label on one line */
+  .sb-icon { position: relative; display: grid; place-items: center; flex: none; }
+  .sb-icon .sb-count { position: absolute; top: -9px; right: -11px; margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: .68rem; box-shadow: 0 0 0 2px var(--rail); }
+  .sb-nav a[aria-current="page"] .sb-icon .sb-count { box-shadow: 0 0 0 2px #5145a1; }
   .sb-count { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center; background: #f0a3b3; color: #3a0f1c; font-size: .75rem; font-weight: 720; font-variant-numeric: tabular-nums; }
+  /* LINE green "new" pill with a sparkle, to make the LINE feature stand out */
+  .sb-new { position: relative; display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px 1px 6px; border-radius: 99px; font-size: .7rem; font-weight: 760; line-height: 18px; color: #04331a; background: linear-gradient(110deg, #06c755 35%, #b8ffd6 50%, #06c755 65%); background-size: 260% 100%; background-position: 100% 0; box-shadow: 0 0 0 1px #ffffff30, 0 0 10px #06c75566; }
+  .sb-new { margin-left: auto; flex: none; }
+  .sb-new::before { content: "✦"; font-size: .7rem; color: #fff; text-shadow: 0 0 4px #fff; }
   .sb-foot { margin-top: auto; padding-top: 24px; display: grid; gap: 14px; }
   .sb-user { display: flex; gap: 10px; align-items: center; padding: 15px 6px 0; border-top: 1px solid #ffffff20; }
   .sb-avatar { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 50%; color: #2c245b; background: #d9d0fb; flex: none; }
@@ -254,6 +265,13 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   .tbl td .field-control { max-width: 116px; }
 
   /* ---- forms ---- */
+  .subpage-stack { display: grid; gap: 15px; }
+  .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .form-body { padding: 16px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .form-grid .wide { grid-column: 1 / -1; }
+  .form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 17px; }
+  .button-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .form-field { display: grid; gap: 6px; align-content: start; color: var(--ink); font-size: .875rem; font-weight: 635; }
   .field-control { min-height: 39px; padding: 7px 10px; border: 1px solid #dcd9e9; background: #fff; color: var(--ink); border-radius: 8px; width: 100%; font-size: .93rem; }
   .field-control:disabled { background: var(--panel); color: var(--muted); }
@@ -286,6 +304,9 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
     .room small { font-size: .7rem; }
     .floor { gap: 5px; grid-template-columns: 25px minmax(0, 1fr); }
   }
+  @media (min-width: 741px) and (max-width: 1150px) {
+    .sb-new { display: none; }
+  }
   @media (max-width: 950px) {
     .overview { grid-template-columns: 1fr; }
     .metrics { gap: 9px; }
@@ -305,6 +326,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
     .metric-number { font-size: 1.65rem; }
     .page-head { align-items: flex-start; margin-bottom: 16px; flex-direction: column; gap: 12px; }
     .header-actions { justify-content: flex-start; }
+    .admin-grid { grid-template-columns: 1fr; }
     /* 16px stops phones zooming into a field on focus */
     .field-control, .search input, .select-wrap select { font-size: 16px; }
   }
@@ -326,6 +348,10 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 @media (prefers-reduced-motion: no-preference) {
   .pop { animation: pop .18s ease-out; }
+  .sb-new { animation: sb-shine 2.6s ease-in-out infinite; }
+  .sb-new::before { display: inline-block; animation: sb-twinkle 1.3s ease-in-out infinite; }
+  @keyframes sb-shine { 0%, 35% { background-position: 100% 0; } 75%, 100% { background-position: 0 0; } }
+  @keyframes sb-twinkle { 0%, 100% { transform: scale(.75) rotate(0); opacity: .7; } 50% { transform: scale(1.2) rotate(90deg); opacity: 1; } }
   @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

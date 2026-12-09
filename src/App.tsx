@@ -1,8 +1,10 @@
-import { useEffect, type ReactNode } from 'react'
-import { Building2, DoorOpen, Gauge, LayoutDashboard, MessageCircle, ReceiptText, Settings as SettingsIcon, Tag } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useRoute, href } from './lib/router'
 import { useStore } from './lib/store'
-import { Toast } from './components/ui'
+import { usePeriodOptions, useUi, useViewPeriod } from './lib/ui'
+import { periodLabel } from './lib/format'
+import { SelectBox, Toast } from './components/ui'
+import { Icon, type IconName } from './components/icons'
 import { Dashboard } from './pages/Dashboard'
 import { Rooms } from './pages/Rooms'
 import { Meters } from './pages/Meters'
@@ -12,26 +14,50 @@ import { SettingsPage } from './pages/Settings'
 import { Pricing } from './pages/Pricing'
 import { Slips } from './pages/Slips'
 
-const NAV = [
-  { path: '', label: 'ภาพรวม', short: 'ภาพรวม', icon: LayoutDashboard },
-  { path: 'rooms', label: 'ห้องพัก', short: 'ห้อง', icon: DoorOpen },
-  { path: 'meters', label: 'จดมิเตอร์', short: 'มิเตอร์', icon: Gauge },
-  { path: 'invoices', label: 'ใบแจ้งหนี้', short: 'บิล', icon: ReceiptText },
-  { path: 'slips', label: 'สลิปและ LINE', short: 'สลิป', icon: MessageCircle },
-  { path: 'settings', label: 'ตั้งค่าหอพัก', short: 'ตั้งค่า', icon: SettingsIcon },
+const NAV: { path: string; label: string; icon: IconName }[] = [
+  { path: '', label: 'ภาพรวม', icon: 'grid' },
+  { path: 'rooms', label: 'ห้องพัก', icon: 'room' },
+  { path: 'meters', label: 'จดมิเตอร์', icon: 'meter' },
+  { path: 'invoices', label: 'ใบแจ้งหนี้', icon: 'bill' },
+  { path: 'slips', label: 'สลิปและ LINE', icon: 'chat' },
+  { path: 'settings', label: 'ตั้งค่าหอพัก', icon: 'settings' },
 ]
+/** Pages whose numbers follow the round picked in the top bar */
+const PERIOD_PAGES = new Set(['', 'rooms', 'meters', 'invoices'])
 
 export default function App() {
   const route = useRoute()
   const syncLateFees = useStore((s) => s.syncLateFees)
   const propertyName = useStore((s) => s.settings.propertyName)
+  const staffName = useStore((s) => s.settings.staffName)
+  const roomCount = useStore((s) => s.rooms.length)
   const pendingSlips = useStore((s) => s.slips.filter((x) => x.status === 'pending').length)
+  const menuOpen = useUi((s) => s.menuOpen)
+  const setMenu = useUi((s) => s.setMenu)
+  const sidebar = useRef<HTMLElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     syncLateFees()
   }, [syncLateFees])
 
   const [section, id, extra] = route
   const active = section === 'invoice' ? 'invoices' : (section ?? '')
+  const pageName = active === 'pricing' ? 'แพ็กเกจและราคา' : (NAV.find((n) => n.path === active)?.label ?? 'ภาพรวม')
+
+  // the phone menu closes when the page changes, on Escape, or on a tap outside it
+  const routeKey = route.join('/')
+  useEffect(() => setMenu(false), [routeKey, setMenu])
+  useEffect(() => {
+    if (!menuOpen) return
+    sidebar.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+    const on = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setMenu(false)
+      toggle.current?.focus()
+    }
+    addEventListener('keydown', on)
+    return () => removeEventListener('keydown', on)
+  }, [menuOpen, setMenu])
 
   let page: ReactNode
   switch (section) {
@@ -42,7 +68,7 @@ export default function App() {
       page = <Meters />
       break
     case 'invoices':
-      page = <Invoices generatePeriod={id === 'generate' ? extra : undefined} />
+      page = <Invoices key={id ?? ''} generatePeriod={id === 'generate' ? extra : undefined} preset={id === 'unpaid' ? 'unpaid' : undefined} />
       break
     case 'invoice':
       page = <InvoiceDetail id={id} />
@@ -61,68 +87,107 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[232px_minmax(0,1fr)]">
-      {/* sidebar */}
-      <aside className="no-print sticky top-0 hidden h-dvh flex-col border-r border-line bg-panel md:flex">
-        <a href={href('')} className="flex items-center gap-2.5 px-5 pt-5 pb-1">
-          <span className="grid size-9 place-items-center rounded-lg bg-brand text-brand-ink">
-            <Building2 size={20} />
+    <>
+      <a className="skip no-print" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
+        ข้ามไปยังเนื้อหา
+      </a>
+      <aside id="sidebar" ref={sidebar} className={`sidebar no-print ${menuOpen ? 'open' : ''}`}>
+        <a href={href('')} className="sb-brand">
+          <span className="sb-symbol">
+            <Icon name="building" />
           </span>
-          <span className="text-lg font-semibold">Rental Manager</span>
+          <span>
+            <span className="sb-name">Rental Manager</span>
+            <span className="sb-caption">ระบบจัดการหอพัก</span>
+          </span>
         </a>
-        <div className="truncate px-5 pb-4 text-sm text-muted">{propertyName}</div>
-        <nav className="flex flex-col gap-0.5 px-3">
+        <div className="sb-property">
+          <Icon name="building" />
+          <div className="min-w-0">
+            <div className="sb-property-name">{propertyName}</div>
+            <div className="sb-property-sub">อพาร์ตเมนต์ · {roomCount} ห้อง</div>
+          </div>
+        </div>
+        <p className="sb-label">จัดการหอพัก</p>
+        <nav className="sb-nav" aria-label="เมนูหลัก">
           {NAV.map((n) => (
-            <a
-              key={n.path}
-              href={href(n.path)}
-              className={`flex h-11 items-center gap-3 rounded-lg px-3 font-medium transition ${active === n.path ? 'bg-bg text-brand shadow-sm' : 'text-ink/80 hover:bg-bg/60'}`}
-            >
-              <n.icon size={19} />
+            <a key={n.path} href={href(n.path)} aria-current={active === n.path ? 'page' : undefined}>
+              <span className="sb-icon">
+                <Icon name={n.icon} />
+                {n.path === 'slips' && pendingSlips > 0 && (
+                  <span className="sb-count" aria-label={`สลิปรอตรวจ ${pendingSlips} รายการ`}>
+                    {pendingSlips}
+                  </span>
+                )}
+              </span>
               {n.label}
-              {n.path === 'slips' && pendingSlips > 0 && <span className="num ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-bad px-1.5 text-[13px] font-semibold text-white">{pendingSlips}</span>}
+              {n.path === 'slips' && <span className="sb-new">ใหม่</span>}
             </a>
           ))}
         </nav>
-        <div className="mt-auto p-3">
-          <a
-            href={href('pricing')}
-            className={`flex h-11 items-center gap-3 rounded-lg px-3 font-medium transition ${active === 'pricing' ? 'bg-bg text-brand shadow-sm' : 'text-ink/80 hover:bg-bg/60'}`}
-          >
-            <Tag size={19} />
-            แพ็กเกจและราคา
-          </a>
-          <p className="px-3 pt-2 text-[13px] text-muted">โหมดเดโม ข้อมูลเป็นตัวอย่างและเก็บไว้ในเบราว์เซอร์นี้</p>
+        <div className="sb-foot">
+          <nav className="sb-nav" aria-label="เกี่ยวกับโปรแกรม">
+            <a href={href('pricing')} aria-current={active === 'pricing' ? 'page' : undefined}>
+              <Icon name="tag" />
+              แพ็กเกจและราคา
+            </a>
+          </nav>
+          <div className="sb-user">
+            <span className="sb-avatar">
+              <Icon name="user" />
+            </span>
+            <div className="min-w-0">
+              <strong className="block truncate">{staffName || 'ผู้ดูแลหอพัก'}</strong>
+              <small>พื้นที่ทดลอง</small>
+            </div>
+          </div>
         </div>
       </aside>
+      <div className="sb-scrim no-print" onClick={() => setMenu(false)} aria-hidden="true" />
 
-      {/* phone top bar */}
-      <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/95 px-4 backdrop-blur md:hidden">
-        <a href={href('')} className="flex items-center gap-2 font-semibold">
-          <span className="grid size-8 place-items-center rounded-lg bg-brand text-brand-ink">
-            <Building2 size={18} />
-          </span>
-          Rental Manager
-        </a>
-        <a href={href('pricing')} className="flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-brand">
-          <Tag size={16} />
-          ราคา
-        </a>
-      </header>
-
-      <main className="mx-auto w-full max-w-[1240px] px-4 pt-5 pb-28 sm:px-6 md:pt-8 md:pb-12 lg:px-10">{page}</main>
-
-      {/* phone bottom tabs */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {NAV.map((n) => (
-          <a key={n.path} href={href(n.path)} className={`relative flex h-16 flex-col items-center justify-center gap-0.5 text-[13px] ${active === n.path ? 'text-brand' : 'text-muted'}`}>
-            <n.icon size={21} />
-            {n.short}
-            {n.path === 'slips' && pendingSlips > 0 && <span className="num absolute top-1.5 left-1/2 ml-2 grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 text-[12px] font-semibold text-white">{pendingSlips}</span>}
-          </a>
-        ))}
-      </nav>
+      <div className="layout">
+        <header className="topbar no-print">
+          <div className="top-left">
+            <button ref={toggle} type="button" className="icon-btn menu-toggle" aria-label="เปิดเมนูหลัก" aria-controls="sidebar" aria-expanded={menuOpen} onClick={() => setMenu(!menuOpen)}>
+              <Icon name="menu" />
+            </button>
+            <div className="crumb">
+              <Icon name="building" />
+              <span className="crumb-prefix">จัดการหอพัก</span>
+              <span className="crumb-divider" aria-hidden="true">
+                /
+              </span>
+              <b>{pageName}</b>
+            </div>
+          </div>
+          <div className="top-actions">
+            <span className="demo" title="ข้อมูลทดลอง เก็บไว้ในเบราว์เซอร์นี้เท่านั้น">
+              ข้อมูลตัวอย่าง
+            </span>
+            {PERIOD_PAGES.has(active) && section !== 'invoice' && <PeriodSelect kind={active === 'meters' ? 'meters' : 'bills'} />}
+          </div>
+        </header>
+        <main id="main" className="main" tabIndex={-1}>
+          {page}
+        </main>
+      </div>
       <Toast />
-    </div>
+    </>
+  )
+}
+
+function PeriodSelect({ kind }: { kind: 'bills' | 'meters' }) {
+  const period = useViewPeriod(kind)
+  const options = usePeriodOptions()
+  const setPeriod = useUi((s) => s.setPeriod)
+  const list = options.includes(period) ? options : [period, ...options]
+  return (
+    <SelectBox label="เลือกรอบบิล" icon={<Icon name="calendar" />} value={period} onChange={setPeriod}>
+      {list.map((p) => (
+        <option key={p} value={p}>
+          รอบ {periodLabel(p, true)}
+        </option>
+      ))}
+    </SelectBox>
   )
 }

@@ -102,7 +102,7 @@ export function PaymentDialog({ invoiceId, onClose, onDone }: { invoiceId: strin
       </div>
 
       {lateTotal > 0 && (
-        <div className={`mb-4 rounded-lg border p-3 ${waive ? 'border-good/50 bg-good/6' : 'border-line'}`}>
+        <div className={`mb-4 rounded-lg border p-3 ${waive ? 'border-[#d0eade] bg-good-soft' : 'border-line'}`}>
           <label className="flex cursor-pointer items-start gap-3">
             <input type="checkbox" checked={waive} onChange={(e) => setWaive(e.target.checked)} className="mt-1 size-5 accent-[var(--brand)]" />
             <span>
@@ -115,7 +115,7 @@ export function PaymentDialog({ invoiceId, onClose, onDone }: { invoiceId: strin
               <input className={inputCls} id="waive-reason" placeholder="เหตุผลที่ยกเว้น" value={reason} onChange={(e) => setReason(e.target.value)} />
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {REASONS.map((r) => (
-                  <button key={r} type="button" onClick={() => setReason(r)} className="rounded-full border border-line px-3 py-1 text-sm hover:bg-panel">
+                  <button key={r} type="button" onClick={() => setReason(r)} className="chip min-h-0 rounded-full border-line py-1 text-[.8rem]">
                     {r}
                   </button>
                 ))}
@@ -133,7 +133,7 @@ export function PaymentDialog({ invoiceId, onClose, onDone }: { invoiceId: strin
           </div>
         </Field>
         {partial && (
-          <p className="flex gap-2 rounded-lg bg-warn/12 p-3 text-[15px] text-warn">
+          <p className="flex gap-2 rounded-[10px] bg-warn-soft p-3 text-[.9rem] text-warn">
             <Info size={18} className="mt-0.5 shrink-0" />
             <span>
               บันทึกเป็น <b>ชำระบางส่วน</b> ออกใบเสร็จเท่ายอดที่รับ บิลนี้จะค้างอีก <b className="num">{num(round2(due - amt))} บาท</b> และรับชำระเพิ่มได้ภายหลัง
@@ -143,13 +143,14 @@ export function PaymentDialog({ invoiceId, onClose, onDone }: { invoiceId: strin
         {amt > due + 0.001 && <p className="text-[15px] text-bad">ยอดเกินกว่าที่ต้องชำระ ({num(due)} บาท)</p>}
 
         <Field label="ช่องทาง" group>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-panel p-1">
+          <div className="chips fill" role="group" aria-label="ช่องทาง">
             {(Object.keys(METHOD_LABEL) as PayMethod[]).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMethod(m)}
-                className={`h-10 rounded-md text-[15px] font-medium transition ${method === m ? 'bg-bg shadow-sm' : 'text-muted hover:text-ink'}`}
+                className="chip border-line"
+                aria-pressed={method === m}
               >
                 {METHOD_LABEL[m]}
               </button>

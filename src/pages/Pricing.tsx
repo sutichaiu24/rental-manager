@@ -80,9 +80,9 @@ export function Pricing() {
               <span className="text-muted">ห้อง</span>
             </div>
             <input id="room-slider" type="range" min={5} max={350} value={rooms} onChange={(e) => setRooms(Number(e.target.value))} className="mt-3 w-full accent-[var(--brand)]" />
-            <div className="mt-3 inline-flex rounded-lg bg-panel p-1">
+            <div className="chips mt-3" role="group" aria-label="รอบการจ่าย">
               {[false, true].map((y) => (
-                <button key={String(y)} type="button" onClick={() => setYearly(y)} className={`h-9 rounded-md px-4 text-[15px] ${yearly === y ? 'bg-bg font-medium shadow-sm' : 'text-muted'}`}>
+                <button key={String(y)} type="button" onClick={() => setYearly(y)} className="chip border-line" aria-pressed={yearly === y}>
                   {y ? 'รายปี (จ่าย 10 เดือน)' : 'รายเดือน'}
                 </button>
               ))}
@@ -122,7 +122,7 @@ export function Pricing() {
         {PLANS.map((p) => {
           const active = pick?.id === p.id
           return (
-            <section key={p.id} className={`flex flex-col rounded-xl border p-5 ${active ? 'border-brand ring-2 ring-brand/25' : 'border-line'}`}>
+            <section key={p.id} className={`panel flex flex-col p-5 ${active ? 'border-brand ring-2 ring-brand/25' : ''}`}>
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xl font-semibold">{p.name}</h2>
                 {active && <Badge tone="brand">เหมาะกับคุณ</Badge>}

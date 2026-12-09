@@ -61,19 +61,19 @@ export function InvoiceDetail({ id }: { id?: string }) {
       <a href={href('invoices')} className="no-print mb-3 inline-flex h-9 items-center gap-1.5 text-[15px] text-muted hover:text-ink">
         <ArrowLeft size={17} /> ใบแจ้งหนี้ทั้งหมด
       </a>
-      <div className="no-print mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="page-head no-print">
         <div>
-          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[clamp(24px,3vw,32px)] leading-tight font-semibold">
+          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1">
             ห้อง {room?.number} · {periodLabel(inv.period)}
             <Badge tone={st.tone}>{st.label}</Badge>
           </h1>
-          <p className="mt-1 text-muted">
+          <p>
             {inv.no} · {tenant?.name} {c.overdueDays > 0 && <span className="text-bad">· เกินกำหนด {c.overdueDays} วัน</span>}
           </p>
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr] xl:items-start">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr] xl:items-start">
         {/* summary + actions */}
         <Card className="no-print xl:col-start-2 xl:row-start-1">
           <div className="p-4 md:grid md:grid-cols-2 md:gap-6 xl:block">
@@ -92,7 +92,7 @@ export function InvoiceDetail({ id }: { id?: string }) {
             </dl>
             <div className="mt-3 border-t border-line pt-3">
               <div className="text-sm text-muted">คงเหลือต้องชำระ</div>
-              <div className={`num text-[34px] leading-tight font-semibold ${c.balance > 0 ? (c.overdueDays > 0 ? 'text-bad' : 'text-ink') : 'text-good'}`}>
+              <div className={`num font-figure text-[34px] leading-tight font-[760] tracking-[-.04em] ${c.balance > 0 ? (c.overdueDays > 0 ? 'text-bad' : 'text-ink') : 'text-good'}`}>
                 {num(c.balance)} <span className="text-lg font-normal text-muted">บาท</span>
               </div>
               <div className="text-sm text-muted">ครบกำหนด {thDate(inv.dueDate)}</div>
@@ -122,7 +122,7 @@ export function InvoiceDetail({ id }: { id?: string }) {
                   <Button size="sm" icon={<Printer size={16} />} onClick={doPrint}>
                     พิมพ์ / PDF
                   </Button>
-                  <Button size="sm" variant="ghost" icon={<Ban size={16} />} disabled={myPayments.length > 0} title={myPayments.length ? 'ยกเลิกใบเสร็จก่อนจึงจะยกเลิกบิลได้' : ''} onClick={() => setModal('void')}>
+                  <Button size="sm" variant="quiet" icon={<Ban size={16} />} disabled={myPayments.length > 0} title={myPayments.length ? 'ยกเลิกใบเสร็จก่อนจึงจะยกเลิกบิลได้' : ''} onClick={() => setModal('void')}>
                     ยกเลิกบิล
                   </Button>
                 </div>
@@ -130,7 +130,7 @@ export function InvoiceDetail({ id }: { id?: string }) {
             )}
             {inv.voided && <p className="mt-3 rounded-lg bg-panel p-3 text-sm">ยกเลิกเมื่อ {thDateTime(inv.voided.at)} — {inv.voided.reason}</p>}
             {waivedItems.map((w) => (
-              <div key={w.id} className="mt-3 rounded-lg bg-good/8 p-3 text-sm">
+              <div key={w.id} className="mt-3 rounded-[10px] bg-good-soft p-3 text-sm">
                 <div className="font-medium text-good">
                   ยกเว้น {w.label} {num(w.waived!.original)} บาท
                 </div>
@@ -153,7 +153,7 @@ export function InvoiceDetail({ id }: { id?: string }) {
           <InvoiceDocument inv={inv} calc={c} room={room} tenant={tenant} settings={settings} arrears={arrears} printable={!receipt} />
         </div>
 
-        <div className="no-print grid gap-6 md:grid-cols-2 xl:col-start-2 xl:row-start-2 xl:flex xl:flex-col">
+        <div className="no-print grid gap-4 md:grid-cols-2 xl:col-start-2 xl:row-start-2 xl:flex xl:flex-col">
           <Card title="การชำระเงิน">
             {myPayments.length ? (
               <ul className="divide-y divide-line">
@@ -293,7 +293,7 @@ export function InvoiceDetail({ id }: { id?: string }) {
         }
       >
         {tenant?.line ? (
-          <p className="mb-3 rounded-lg bg-good/10 p-3 text-[15px] text-good">
+          <p className="mb-3 rounded-[10px] bg-good-soft p-3 text-[.9rem] text-good">
             ผู้เช่าเชื่อม LINE แล้ว กดส่งแล้วบิลพร้อม QR พร้อมเพย์จะเข้าแชต LINE ของหอทันที
             {inv.lineSentAt && <span className="block text-[13px]">ส่งล่าสุด {thDateTime(inv.lineSentAt)}</span>}
           </p>
@@ -416,7 +416,7 @@ function ItemsEditor({ open, onClose, invoiceId, paid }: { open: boolean; onClos
         {rows.map((r) => {
           const isDiscount = r.kind === 'discount'
           return (
-            <div key={r.id} className={`grid grid-cols-[minmax(0,1fr)_120px_auto] items-center gap-2 rounded-lg p-2 ${r.waived ? 'bg-good/8' : 'bg-panel'}`}>
+            <div key={r.id} className={`grid grid-cols-[minmax(0,1fr)_120px_auto] items-center gap-2 rounded-lg p-2 ${r.waived ? 'bg-good-soft' : 'bg-panel'}`}>
               <div>
                 <input className={`${inputCls} h-10`} value={r.label} onChange={(e) => patch(r.id, { label: e.target.value })} placeholder="ชื่อรายการ" aria-label="ชื่อรายการ" />
                 {r.detail && <div className="mt-0.5 truncate px-1 text-[13px] text-muted">{r.detail}</div>}
@@ -445,7 +445,7 @@ function ItemsEditor({ open, onClose, invoiceId, paid }: { open: boolean; onClos
                     </Button>
                   )
                 )}
-                <button type="button" aria-label="ลบรายการ" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-bad/10 hover:text-bad" onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}>
+                <button type="button" aria-label="ลบรายการ" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-bad-soft hover:text-bad" onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}>
                   <Trash2 size={17} />
                 </button>
               </div>

@@ -1,76 +1,145 @@
-import { Wrench } from 'lucide-react'
-import type { Room, Tenant } from '../lib/types'
-import { ROOM_TONE_LABEL, type RoomState, type RoomTone } from '../lib/hooks'
-import { num } from '../lib/format'
+import type { Room } from '../lib/types'
+import { ROOM_TONE_LABEL, roomState, useInvoiceCalcs, type RoomState, type RoomTone } from '../lib/hooks'
+import { useStore } from '../lib/store'
+import { baht, num, periodLabel, thDate } from '../lib/format'
+import { href } from '../lib/router'
+import { Icon } from './icons'
+import { Badge, Button, LinkButton, Modal, type Tone } from './ui'
 
-const TAG: Record<RoomTone, string> = {
-  paid: 'bg-good/10 border-good/45 text-ink',
-  partial: 'bg-warn/14 border-warn/55 text-ink',
-  overdue: 'bg-bad border-bad text-white',
-  unpaid: 'bg-bg border-line text-ink',
-  nobill: 'bg-bg border-line text-ink',
-  vacant: 'bg-transparent border-dashed border-line text-muted',
-  repair: 'stripes bg-panel border-line text-muted',
-}
-const NUM: Record<RoomTone, string> = {
-  paid: 'text-good',
-  partial: 'text-warn',
-  overdue: 'text-white',
-  unpaid: 'text-ink',
-  nobill: 'text-ink',
-  vacant: 'text-muted',
-  repair: 'text-muted',
-}
-export const SWATCH: Record<RoomTone, string> = {
-  paid: 'bg-good/25 border-good/60',
-  partial: 'bg-warn/25 border-warn/70',
-  overdue: 'bg-bad border-bad',
-  unpaid: 'bg-bg border-line',
-  nobill: 'bg-bg border-line',
-  vacant: 'border-dashed border-line',
-  repair: 'stripes border-line',
-}
+/** The five tile colours of the floor plan */
+type TileKind = 'good' | 'late' | 'pending' | 'vacant' | 'repair'
+const TILE: Record<RoomTone, TileKind> = { paid: 'good', overdue: 'late', partial: 'pending', unpaid: 'pending', nobill: 'pending', vacant: 'vacant', repair: 'repair' }
+const LEGEND: [TileKind, string][] = [
+  ['good', 'จ่ายครบ'],
+  ['late', 'เกินกำหนด'],
+  ['pending', 'รอบิล / ชำระ'],
+  ['vacant', 'ห้องว่าง'],
+  ['repair', 'ปิดซ่อม'],
+]
+export const ROOM_BADGE: Record<RoomTone, Tone> = { paid: 'good', overdue: 'bad', partial: 'warn', unpaid: 'warn', nobill: 'warn', vacant: 'neutral', repair: 'neutral' }
 
-export function RoomTag({ room, state, tenant, size = 'sm', onClick }: { room: Room; state: RoomState; tenant?: Tenant; size?: 'sm' | 'lg'; onClick?: () => void }) {
-  const lg = size === 'lg'
+export const byRoomNumber = (a: Room, b: Room) => a.number.localeCompare(b.number, undefined, { numeric: true })
+
+/** Floor plan: top floor first, one tile per room, coloured by what the room owes up to the chosen round */
+export function FloorPlan({ rooms, states, onPick }: { rooms: Room[]; states: Map<string, RoomState>; onPick: (roomId: string) => void }) {
+  const floors = [...new Set(rooms.map((r) => r.floor))].sort((a, b) => b - a)
+  const counts: Record<TileKind, number> = { good: 0, late: 0, pending: 0, vacant: 0, repair: 0 }
+  for (const r of rooms) counts[TILE[states.get(r.id)!.tone]]++
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={`ห้อง ${room.number} · ${ROOM_TONE_LABEL[state.tone]}`}
-      className={`group relative flex flex-col items-center rounded-t-[16px] rounded-b-lg border-[1.5px] px-1.5 pt-2 text-center transition hover:-translate-y-0.5 hover:shadow-md ${lg ? 'min-h-[132px] pb-2.5' : 'min-h-[76px] pb-1.5'} ${TAG[state.tone]}`}
-    >
-      <span className="tag-hole" />
-      <span className={`num mt-1 leading-none font-semibold ${lg ? 'text-[22px]' : 'text-[17px]'} ${NUM[state.tone]}`}>{room.number}</span>
-      {lg ? (
-        <>
-          <span className={`mt-1.5 line-clamp-1 w-full text-[13px] ${state.tone === 'overdue' ? 'text-white/90' : 'text-muted'}`}>{room.type}</span>
-          <span className="mt-1 line-clamp-1 w-full text-[14px] font-medium">{tenant?.name ?? (state.tone === 'repair' ? 'ปิดซ่อม' : 'ว่าง')}</span>
-          <span className={`num mt-auto pt-1 text-[13px] ${state.tone === 'overdue' ? 'font-semibold text-white' : state.owed > 0 ? 'font-semibold text-bad' : 'text-muted'}`}>
-            {state.owed > 0 ? `ค้าง ${num(state.owed)}` : room.status === 'occupied' ? ROOM_TONE_LABEL[state.tone] : `${num(room.rent)}/ด.`}
+    <div className="rooms-body">
+      <div className="floor-list">
+        {floors.map((f) => (
+          <div key={f} className="floor">
+            <span className="floor-label">ชั้น {f}</span>
+            <div className="room-grid">
+              {rooms
+                .filter((r) => r.floor === f)
+                .sort(byRoomNumber)
+                .map((r) => (
+                  <Tile key={r.id} room={r} state={states.get(r.id)!} onClick={() => onPick(r.id)} />
+                ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="legend">
+        {LEGEND.filter(([k]) => k !== 'pending' || counts.pending > 0).map(([k, label]) => (
+          <span key={k} className="legend-item">
+            <i className={`swatch ${k}`} />
+            {label} <b>{counts[k]}</b>
           </span>
-        </>
-      ) : (
-        <span className={`num mt-auto text-[12px] leading-tight ${state.tone === 'overdue' ? 'text-white/95' : 'text-muted'}`}>
-          {state.tone === 'repair' ? <Wrench size={13} className="inline" /> : state.owed > 0 ? num(state.owed) : state.tone === 'vacant' ? 'ว่าง' : '✓'}
-        </span>
-      )}
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Tile({ room, state, onClick }: { room: Room; state: RoomState; onClick: () => void }) {
+  const kind = TILE[state.tone]
+  const label = ROOM_TONE_LABEL[state.tone]
+  const debt = state.owed > 0 ? ` · ${baht(state.owed)}` : ''
+  const sub = state.owed > 0 ? num(state.owed) : kind === 'good' ? <Icon name="check" /> : kind === 'repair' ? <Icon name="wrench" /> : kind === 'vacant' ? 'ว่าง' : 'รอบิล'
+  return (
+    <button type="button" className={`room ${kind}`} title={`ห้อง ${room.number} · ${label}${debt}`} aria-label={`ห้อง ${room.number} ${label}${debt}`} onClick={onClick}>
+      <strong>{room.number}</strong>
+      <small>{sub}</small>
     </button>
   )
 }
 
-export function Legend({ counts }: { counts: Partial<Record<RoomTone, number>> }) {
-  const order: RoomTone[] = ['paid', 'partial', 'unpaid', 'overdue', 'vacant', 'repair']
+/** Quick look at one room: who lives there, what is still owed up to the chosen round, and the way to take payment */
+export function RoomSummary({
+  roomId,
+  period,
+  onClose,
+  onPay,
+  onEdit,
+}: {
+  roomId: string | null
+  period: string
+  onClose: () => void
+  onPay: (invoiceId: string) => void
+  onEdit: (roomId: string) => void
+}) {
+  const room = useStore((s) => s.rooms.find((r) => r.id === roomId))
+  const tenants = useStore((s) => s.tenants)
+  const invoices = useStore((s) => s.invoices)
+  const calcs = useInvoiceCalcs()
+  if (!room) return null
+  const state = roomState(room, invoices, calcs, period)
+  const tenant = tenants.find((t) => t.id === room.tenantId)
+  const open = invoices
+    .filter((i) => i.roomId === room.id && !i.voided && i.period <= period && (calcs.get(i.id)?.balance ?? 0) > 0)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+  const owed = open.reduce((s, i) => s + calcs.get(i.id)!.balance, 0)
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-muted">
-      {order
-        .filter((t) => counts[t])
-        .map((t) => (
-          <span key={t} className="inline-flex items-center gap-1.5">
-            <span className={`inline-block size-3.5 rounded border-[1.5px] ${SWATCH[t]}`} />
-            {ROOM_TONE_LABEL[t]} <b className="num font-semibold text-ink">{counts[t]}</b>
-          </span>
-        ))}
-    </div>
+    <Modal open onClose={onClose} title={`ห้อง ${room.number} · ชั้น ${room.floor}`}>
+      <dl className="details">
+        <dt>ผู้เช่า</dt>
+        <dd>{tenant?.name ?? '—'}</dd>
+        <dt>สถานะ</dt>
+        <dd>
+          <Badge tone={ROOM_BADGE[state.tone]}>{ROOM_TONE_LABEL[state.tone]}</Badge>
+        </dd>
+        <dt>ค่าเช่า / เดือน</dt>
+        <dd>{baht(room.rent)}</dd>
+        <dt>ยอดค้างถึงรอบที่เลือก</dt>
+        <dd className={owed > 0 ? 'text-bad' : ''}>{baht(owed)}</dd>
+      </dl>
+      {open.length > 0 && (
+        <section className="mt-4">
+          <h3 className="panel-title">บิลค้างชำระ</h3>
+          <ul className="follow-list">
+            {open.map((i) => {
+              const c = calcs.get(i.id)!
+              return (
+                <li key={i.id}>
+                  <div className="follow-info">
+                    <a className="follow-name" href={href(`invoice/${i.id}`)} onClick={onClose}>
+                      รอบ{periodLabel(i.period)}
+                    </a>
+                    <small>
+                      {i.no} · {c.overdueDays > 0 ? <b>เกิน {c.overdueDays} วัน</b> : `ครบกำหนด ${thDate(i.dueDate)}`}
+                    </small>
+                  </div>
+                  <span className="follow-amount">{baht(c.balance)}</span>
+                  <Button size="sm" variant="ghost" onClick={() => onPay(i.id)}>
+                    รับชำระ
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+      <div className="form-actions">
+        {state.latest && !open.length && (
+          <LinkButton href={href(`invoice/${state.latest.id}`)} icon={<Icon name="bill" />}>
+            ดูบิลล่าสุด
+          </LinkButton>
+        )}
+        <Button onClick={() => onEdit(room.id)}>แก้ไขข้อมูลห้อง</Button>
+      </div>
+    </Modal>
   )
 }

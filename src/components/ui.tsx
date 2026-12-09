@@ -1,14 +1,11 @@
-import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { useToast } from '../lib/store'
+import { Icon } from './icons'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
-const VARIANT: Record<Variant, string> = {
-  primary: 'bg-brand text-brand-ink hover:brightness-110 active:brightness-95 border border-transparent',
-  secondary: 'bg-bg text-ink border border-line hover:bg-panel active:bg-panel-2',
-  ghost: 'text-ink hover:bg-panel border border-transparent',
-  danger: 'bg-bg text-bad border border-bad/40 hover:bg-bad/8',
-}
+/** ghost = the prototype's soft violet button; quiet = no fill until hover */
+type Variant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger'
+const VARIANT: Record<Variant, string> = { primary: 'primary', secondary: '', ghost: 'ghost', quiet: 'quiet', danger: 'danger' }
+const btnCls = (variant: Variant, size: 'md' | 'sm', className: string) => `btn ${VARIANT[variant]} ${size === 'sm' ? 'compact' : ''} ${className}`
 
 export function Button({
   variant = 'secondary',
@@ -18,22 +15,31 @@ export function Button({
   children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'md' | 'sm'; icon?: ReactNode }) {
-  const sz = size === 'sm' ? 'h-9 px-3 text-sm gap-1.5' : 'h-11 px-4 gap-2'
   return (
-    <button
-      type="button"
-      className={`inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap transition disabled:opacity-45 disabled:pointer-events-none cursor-pointer ${sz} ${VARIANT[variant]} ${className}`}
-      {...rest}
-    >
+    <button type="button" className={btnCls(variant, size, className)} {...rest}>
       {icon}
       {children}
     </button>
   )
 }
 
-export function LinkButton({ href, variant = 'secondary', icon, children, className = '' }: { href: string; variant?: Variant; icon?: ReactNode; children: ReactNode; className?: string }) {
+export function LinkButton({
+  href,
+  variant = 'secondary',
+  size = 'md',
+  icon,
+  children,
+  className = '',
+}: {
+  href: string
+  variant?: Variant
+  size?: 'md' | 'sm'
+  icon?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <a href={href} className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium whitespace-nowrap transition ${VARIANT[variant]} ${className}`}>
+    <a href={href} className={btnCls(variant, size, className)}>
       {icon}
       {children}
     </a>
@@ -41,24 +47,20 @@ export function LinkButton({ href, variant = 'secondary', icon, children, classN
 }
 
 export type Tone = 'good' | 'warn' | 'bad' | 'muted' | 'neutral' | 'brand'
-const TONE: Record<Tone, string> = {
-  good: 'bg-good/12 text-good',
-  warn: 'bg-warn/14 text-warn',
-  bad: 'bg-bad/12 text-bad',
-  muted: 'bg-panel text-muted',
-  neutral: 'bg-panel-2 text-ink',
-  brand: 'bg-brand/12 text-brand',
-}
+const TONE: Record<Tone, string> = { good: 'good', warn: 'warn', bad: 'bad', muted: '', neutral: '', brand: 'brand' }
 export function Badge({ tone = 'neutral', children, className = '' }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ${TONE[tone]} ${className}`}>{children}</span>
+  return <span className={`badge ${TONE[tone]} ${className}`}>{children}</span>
 }
 
-export function Card({ children, className = '', title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
+export function Card({ children, className = '', title, sub, action }: { children: ReactNode; className?: string; title?: ReactNode; sub?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={`rounded-xl border border-line bg-bg ${className}`}>
+    <section className={`panel ${className}`}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 className="text-[17px] font-semibold">{title}</h2>
+        <header className="panel-header">
+          <div className="panel-heading">
+            <h2 className="panel-title">{title}</h2>
+            {sub && <p className="panel-sub">{sub}</p>}
+          </div>
           {action}
         </header>
       )}
@@ -69,28 +71,88 @@ export function Card({ children, className = '', title, action }: { children: Re
 
 export function PageHeader({ title, sub, actions }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div className="page-head">
       <div>
-        <h1 className="text-[clamp(26px,3.2vw,34px)] leading-tight font-semibold">{title}</h1>
-        {sub && <p className="mt-1 text-muted">{sub}</p>}
+        <h1>{title}</h1>
+        {sub && <p>{sub}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="header-actions">{actions}</div>}
     </div>
   )
 }
 
-export const inputCls =
-  'h-11 w-full rounded-lg border border-line bg-bg px-3 text-base outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-panel'
+export const inputCls = 'field-control'
 
 /** Field wraps its control in a <label>; pass group for several controls (buttons, nested labels) */
 export function Field({ label, hint, children, className = '', group }: { label: ReactNode; hint?: ReactNode; children: ReactNode; className?: string; group?: boolean }) {
   const Tag = group ? 'div' : 'label'
   return (
-    <Tag className={`block ${className}`}>
-      <span className="mb-1 block text-sm font-medium text-ink">{label}</span>
+    <Tag className={`form-field ${className}`}>
+      <span>{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[13px] text-muted">{hint}</span>}
+      {hint && <span className="helper">{hint}</span>}
     </Tag>
+  )
+}
+
+/** Row of filter buttons; the pressed one is the current value */
+export function Chips<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+  className = '',
+}: {
+  value: T
+  onChange: (v: T) => void
+  options: readonly (readonly [T, ReactNode])[]
+  label: string
+  className?: string
+}) {
+  return (
+    <div className={`chips ${className}`} role="group" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v} type="button" className="chip" aria-pressed={value === v} onClick={() => onChange(v)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function SearchBox({ value, onChange, placeholder, className = '' }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string }) {
+  return (
+    <label className={`search ${className}`}>
+      <Icon name="search" />
+      <input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  )
+}
+
+/** The prototype's select: optional leading icon and its own chevron */
+export function SelectBox({
+  value,
+  onChange,
+  label,
+  icon,
+  children,
+  className = '',
+}: {
+  value: string
+  onChange: (v: string) => void
+  label: string
+  icon?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <span className={`select-wrap ${icon ? 'with-icon' : ''} ${className}`}>
+      {icon && <span className="select-icon">{icon}</span>}
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+        {children}
+      </select>
+      <Icon name="chevron" className="chevron" />
+    </span>
   )
 }
 
@@ -109,6 +171,7 @@ export function Modal({
   footer?: ReactNode
   wide?: boolean
 }) {
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
     const on = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -120,18 +183,22 @@ export function Modal({
       document.body.style.overflow = prev
     }
   }, [open, onClose])
+  // move focus into the dialog once when it opens, so keyboard users land inside it
+  useEffect(() => {
+    if (open && box.current && !box.current.contains(document.activeElement)) box.current.focus()
+  }, [open])
   if (!open) return null
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`pop flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-bg shadow-xl sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`} role="dialog" aria-modal="true">
-        <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} className="grid size-10 place-items-center rounded-lg hover:bg-panel" aria-label="ปิด">
-            <X size={20} />
+    <div className="dialog-backdrop no-print" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={box} tabIndex={-1} className={`dialog pop ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true">
+        <header className="dialog-header">
+          <h2 className="panel-title">{title}</h2>
+          <button type="button" onClick={onClose} className="icon-btn" aria-label="ปิด">
+            <Icon name="close" />
           </button>
         </header>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</footer>}
+        <div className="dialog-body">{children}</div>
+        {footer && <footer className="dialog-actions">{footer}</footer>}
       </div>
     </div>
   )
@@ -141,14 +208,14 @@ export function Toast() {
   const msg = useToast((s) => s.msg)
   if (!msg) return null
   return (
-    <div className="no-print pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex justify-center px-4 md:bottom-6">
-      <div className="pop rounded-xl bg-ink px-4 py-3 text-[15px] text-bg shadow-lg">{msg}</div>
+    <div className="toast pop no-print" role="status">
+      {msg}
     </div>
   )
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="px-4 py-10 text-center text-muted">{children}</div>
+  return <div className="empty">{children}</div>
 }
 
 /** Copy to clipboard; falls back to selecting the text when the browser refuses */

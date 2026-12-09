@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Droplet, FileText, Sparkles, Zap } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore, useToast } from '../lib/store'
-import { addMonths, num, periodLabel, periodOf, todayStr } from '../lib/format'
-import { navigate } from '../lib/router'
-import { Button, Card, PageHeader, inputCls } from '../components/ui'
+import { useViewPeriod } from '../lib/ui'
+import { addMonths, baht, num, periodLabel } from '../lib/format'
+import { href, navigate } from '../lib/router'
+import { Badge, Button, LinkButton, PageHeader, inputCls } from '../components/ui'
+import { Icon } from '../components/icons'
+import { byRoomNumber } from '../components/RoomBoard'
 
 type Row = { water: string; elec: string }
 
@@ -16,9 +18,7 @@ export function Meters() {
   const saveReadings = useStore((s) => s.saveReadings)
   const toast = useToast((s) => s.show)
 
-  const cur = periodOf(todayStr())
-  const options = [-3, -2, -1, 0].map((k) => addMonths(cur, k))
-  const [period, setPeriod] = useState(cur)
+  const period = useViewPeriod('meters')
   const [form, setForm] = useState<Record<string, Row>>({})
   const [saved, setSaved] = useState(false)
 
@@ -26,7 +26,7 @@ export function Meters() {
     () =>
       rooms
         .filter((r) => r.status === 'occupied')
-        .sort((a, b) => a.number.localeCompare(b.number))
+        .sort(byRoomNumber)
         .map((room) => ({
           room,
           tenant: tenants.find((t) => t.id === room.tenantId),
@@ -67,6 +67,7 @@ export function Meters() {
 
   const errors = new Set<string>()
   let filled = 0
+  let changed = 0
   let estimate = 0
   for (const x of list) {
     const r = form[x.room.id]
@@ -74,108 +75,159 @@ export function Meters() {
     filled++
     const w = Number(r.water)
     const e = Number(r.elec)
+    if (!x.curr || x.curr.water !== w || x.curr.elec !== e) changed++
     if ((x.prev && w < x.prev.water) || (x.prev && e < x.prev.elec) || isNaN(w) || isNaN(e)) errors.add(x.room.id)
     else if (x.prev) estimate += Math.max((w - x.prev.water) * settings.waterRate, settings.waterMin) + Math.max((e - x.prev.elec) * settings.elecRate, settings.elecMin)
   }
+  const savedCount = list.filter((x) => x.curr).length
+  const allBilled = list.length > 0 && list.every((x) => x.billed)
+  const badRooms = list.filter((x) => errors.has(x.room.id)).map((x) => x.room.number)
 
-  const save = () => {
+  const save = (quiet = false) => {
     const rows = list
       .filter((x) => form[x.room.id]?.water !== '' && form[x.room.id]?.elec !== '' && !errors.has(x.room.id))
       .map((x) => ({ roomId: x.room.id, water: Number(form[x.room.id].water), elec: Number(form[x.room.id].elec) }))
     saveReadings(period, rows)
-    setSaved(true)
-    toast(`บันทึกเลขมิเตอร์ ${rows.length} ห้องแล้ว`)
+    if (!quiet) {
+      setSaved(true)
+      toast(`บันทึกเลขมิเตอร์ ${rows.length} ห้องแล้ว`)
+    }
+  }
+  // one button: keep what was typed, then open the billing step for this round
+  const bill = () => {
+    if (changed) save(true)
+    navigate(`invoices/generate/${period}`)
   }
 
   return (
     <>
       <PageHeader
-        title="จดมิเตอร์น้ำ-ไฟ"
-        sub={`ใส่เลขมิเตอร์ปลายเดือน ระบบคำนวณหน่วยจากเลขเดือนก่อน · น้ำ ${num(settings.waterRate)} / ไฟ ${num(settings.elecRate)} บาทต่อหน่วย`}
+        title="จดมิเตอร์"
+        sub={`รอบ${periodLabel(period)} · ${list.length} ห้องที่มีผู้เช่า`}
         actions={
-          <>
-            <Button icon={<Sparkles size={18} />} onClick={fillDemo}>
-              กรอกตัวอย่าง
-            </Button>
-            <Button variant="primary" disabled={!filled || errors.size > 0} onClick={save}>
-              บันทึก {filled}/{list.length} ห้อง
-            </Button>
-          </>
+          allBilled ? (
+            <LinkButton href={href('invoices')} variant="primary" icon={<Icon name="bill" />}>
+              ดูใบแจ้งหนี้
+            </LinkButton>
+          ) : (
+            <>
+              <Button icon={<Icon name="plus" />} onClick={fillDemo}>
+                เติมเลขตัวอย่าง
+              </Button>
+              <Button variant="primary" icon={<Icon name="bill" />} disabled={errors.size > 0} onClick={bill}>
+                ออกใบแจ้งหนี้
+              </Button>
+            </>
+          )
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="flex gap-1 overflow-x-auto rounded-lg bg-panel p-1">
-          {options.map((o) => (
-            <button
-              key={o}
-              type="button"
-              onClick={() => setPeriod(o)}
-              className={`h-9 rounded-md px-3 text-[15px] whitespace-nowrap ${period === o ? 'bg-bg font-medium shadow-sm' : 'text-muted hover:text-ink'}`}
-            >
-              {periodLabel(o, true)}
-            </button>
-          ))}
+      <form
+        className="panel"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (filled && !errors.size) save()
+        }}
+      >
+        <div className="summary-line">
+          <p>
+            <strong>
+              บันทึกแล้ว {savedCount} / {list.length} ห้อง
+            </strong>{' '}
+            · น้ำ {baht(settings.waterRate)} / หน่วย · ไฟ {baht(settings.elecRate)} / หน่วย
+            {estimate > 0 && <> · ค่าน้ำไฟรวมประมาณ {baht(estimate)}</>}
+          </p>
+          {allBilled ? (
+            <Badge tone="good">ออกบิลรอบนี้แล้ว</Badge>
+          ) : (
+            <Button type="submit" variant="primary" disabled={!filled || errors.size > 0}>
+              บันทึกมิเตอร์
+            </Button>
+          )}
         </div>
-        <span className="text-[15px] text-muted">
-          รอบ{periodLabel(period)} · ค่าน้ำไฟโดยประมาณ <b className="num text-ink">{num(estimate)}</b> บาท
-        </span>
-      </div>
-
-      {saved && (
-        <div className="pop mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-good/40 bg-good/8 p-4">
-          <span>บันทึกเลขมิเตอร์รอบ{periodLabel(period)}แล้ว ออกใบแจ้งหนี้ต่อได้เลย</span>
-          <Button variant="primary" icon={<FileText size={18} />} onClick={() => navigate(`invoices/generate/${period}`)}>
-            ออกบิลรอบนี้
-          </Button>
+        {saved && !allBilled && (
+          <div className="pop mx-4 mb-3.5 flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-good-soft px-3.5 py-2.5 text-[.9rem] text-good">
+            <span>บันทึกเลขมิเตอร์รอบ{periodLabel(period)}แล้ว ออกใบแจ้งหนี้ต่อได้เลย</span>
+            <Button size="sm" variant="primary" onClick={() => navigate(`invoices/generate/${period}`)}>
+              ออกบิลรอบนี้
+            </Button>
+          </div>
+        )}
+        <div className="table-scroll border-t border-line" role="region" aria-label="ตารางเลขมิเตอร์" tabIndex={0}>
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th scope="col">ห้อง</th>
+                <th scope="col">ผู้เช่า</th>
+                <th scope="col" className="text-right">
+                  น้ำครั้งก่อน
+                </th>
+                <th scope="col">น้ำล่าสุด</th>
+                <th scope="col" className="text-right">
+                  ไฟครั้งก่อน
+                </th>
+                <th scope="col">ไฟล่าสุด</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length ? (
+                list.map((x) => {
+                  const r = form[x.room.id] ?? { water: '', elec: '' }
+                  return (
+                    <tr key={x.room.id} className={errors.has(x.room.id) ? 'bg-bad-soft' : ''}>
+                      <td>
+                        <strong>{x.room.number}</strong>
+                        {x.billed && <div className="text-[.72rem] whitespace-nowrap text-good">ออกบิลแล้ว</div>}
+                      </td>
+                      <td className="max-w-[180px] truncate">{x.tenant?.name}</td>
+                      <td className="num text-right">{x.prev ? num(x.prev.water) : '—'}</td>
+                      <td>
+                        <MeterInput label={`มิเตอร์น้ำล่าสุด ห้อง ${x.room.number}`} prev={x.prev?.water} value={r.water} onChange={(v) => set(x.room.id, 'water', v)} />
+                      </td>
+                      <td className="num text-right">{x.prev ? num(x.prev.elec) : '—'}</td>
+                      <td>
+                        <MeterInput label={`มิเตอร์ไฟล่าสุด ห้อง ${x.room.number}`} prev={x.prev?.elec} value={r.elec} onChange={(v) => set(x.room.id, 'elec', v)} />
+                      </td>
+                    </tr>
+                  )
+                })
+              ) : (
+                <tr>
+                  <td colSpan={6} className="empty">
+                    ยังไม่มีห้องที่มีผู้เช่า
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
-
-      <Card>
-        <div className="hidden grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-b border-line px-4 py-2 text-sm text-muted md:grid">
-          <span>ห้อง</span>
-          <span className="inline-flex items-center gap-1.5">
-            <Droplet size={15} /> น้ำ (เลขเดิม → เลขใหม่)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Zap size={15} /> ไฟ (เลขเดิม → เลขใหม่)
-          </span>
-        </div>
-        <ul className="divide-y divide-line">
-          {list.map((x) => {
-            const r = form[x.room.id] ?? { water: '', elec: '' }
-            const err = errors.has(x.room.id)
-            const wu = x.prev && r.water !== '' ? Number(r.water) - x.prev.water : null
-            const eu = x.prev && r.elec !== '' ? Number(r.elec) - x.prev.elec : null
-            return (
-              <li key={x.room.id} className={`grid gap-3 px-4 py-3 md:grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-4 ${err ? 'bg-bad/6' : ''}`}>
-                <div className="flex items-baseline gap-2 md:block">
-                  <b className="num text-lg">{x.room.number}</b>
-                  <span className="truncate text-sm text-muted md:block">{x.tenant?.name}</span>
-                  {x.billed && <span className="text-[13px] text-good md:block">ออกบิลแล้ว</span>}
-                </div>
-                <MeterInput icon={<Droplet size={15} />} label="น้ำ" prev={x.prev?.water} value={r.water} units={wu} onChange={(v) => set(x.room.id, 'water', v)} id={`w-${x.room.id}`} />
-                <MeterInput icon={<Zap size={15} />} label="ไฟ" prev={x.prev?.elec} value={r.elec} units={eu} onChange={(v) => set(x.room.id, 'elec', v)} id={`e-${x.room.id}`} />
-              </li>
-            )
-          })}
-        </ul>
-      </Card>
+        {badRooms.length > 0 && (
+          <p className="error form-body" role="alert">
+            ห้อง {badRooms.join(', ')} เลขใหม่น้อยกว่าเลขครั้งก่อน ตรวจเลขอีกครั้ง
+          </p>
+        )}
+      </form>
     </>
   )
 }
 
-function MeterInput({ icon, label, prev, value, units, onChange, id }: { icon: ReactNode; label: string; prev?: number; value: string; units: number | null; onChange: (v: string) => void; id: string }) {
+function MeterInput({ label, prev, value, onChange }: { label: string; prev?: number; value: string; onChange: (v: string) => void }) {
+  const units = prev !== undefined && value !== '' ? Number(value) - prev : null
   const bad = units !== null && units < 0
   return (
-    <div className="grid grid-cols-[auto_minmax(96px,1fr)_auto] items-center gap-2">
-      <span className="flex min-w-[64px] items-center gap-1 text-[15px] text-muted">
-        <span className="md:hidden">{icon}</span>
-        <span className="md:hidden">{label}</span>
-        <span className="num">{prev !== undefined ? num(prev) : '—'}</span>
-      </span>
-      <input id={id} type="number" inputMode="numeric" className={`${inputCls} num ${bad ? 'border-bad' : ''}`} placeholder="เลขใหม่" value={value} onChange={(e) => onChange(e.target.value)} />
-      <span className={`num min-w-[64px] text-right text-[15px] whitespace-nowrap ${bad ? 'text-bad' : units !== null ? 'font-medium' : 'text-muted'}`}>{units === null ? '' : bad ? 'น้อยกว่าเดิม' : `${num(units)} หน่วย`}</span>
+    <div className="flex items-center gap-2">
+      <input
+        type="number"
+        inputMode="numeric"
+        min={prev}
+        className={`${inputCls} num ${bad ? '!border-bad' : ''}`}
+        aria-label={label}
+        aria-invalid={bad || undefined}
+        placeholder="—"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <span className={`num min-w-[58px] text-[.75rem] whitespace-nowrap ${bad ? 'text-bad' : 'text-muted'}`}>{units === null ? '' : bad ? 'น้อยกว่าเดิม' : `${num(units)} หน่วย`}</span>
     </div>
   )
 }

@@ -1,87 +1,146 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, LogOut, MessageCircle, Plus, UserPlus } from 'lucide-react'
+import { Check, LogOut, MessageCircle, UserPlus } from 'lucide-react'
 import { useStore, useToast } from '../lib/store'
-import { roomState, useInvoiceCalcs, type RoomTone } from '../lib/hooks'
+import { ROOM_TONE_LABEL, roomState, useInvoiceCalcs } from '../lib/hooks'
+import { useViewPeriod } from '../lib/ui'
 import { statusInfo } from '../lib/billing'
-import { num, periodLabel, thDate, todayStr } from '../lib/format'
+import { baht, num, periodLabel, thDate, todayStr } from '../lib/format'
 import { href } from '../lib/router'
 import type { Room, RoomStatus } from '../lib/types'
-import { Badge, Button, Field, Modal, PageHeader, inputCls } from '../components/ui'
-import { Legend, RoomTag } from '../components/RoomBoard'
+import { Badge, Button, Card, Chips, Field, Modal, PageHeader, SearchBox, inputCls } from '../components/ui'
+import { Icon } from '../components/icons'
+import { FloorPlan, ROOM_BADGE, RoomSummary, byRoomNumber } from '../components/RoomBoard'
+import { PaymentDialog } from '../components/PaymentDialog'
 import { linkCode } from '../components/LineChat'
 
-type F = 'all' | 'occupied' | 'vacant' | 'owing'
+type F = 'all' | 'occupied' | 'vacant' | 'repair' | 'owing'
+const FILTERS: [F, string][] = [
+  ['all', 'ทั้งหมด'],
+  ['occupied', 'มีผู้เช่า'],
+  ['vacant', 'ห้องว่าง'],
+  ['repair', 'ปิดซ่อม'],
+  ['owing', 'มียอดค้าง'],
+]
 
 export function Rooms() {
   const rooms = useStore((s) => s.rooms)
   const tenants = useStore((s) => s.tenants)
   const invoices = useStore((s) => s.invoices)
   const calcs = useInvoiceCalcs()
-  const [open, setOpen] = useState<string | null>(null)
+  const period = useViewPeriod('bills')
+  const [peek, setPeek] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [payFor, setPayFor] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [f, setF] = useState<F>('all')
+  const [q, setQ] = useState('')
 
-  const states = useMemo(() => new Map(rooms.map((r) => [r.id, roomState(r, invoices, calcs)])), [rooms, invoices, calcs])
-  const counts: Partial<Record<RoomTone, number>> = {}
-  states.forEach((s) => (counts[s.tone] = (counts[s.tone] ?? 0) + 1))
-  const floors = [...new Set(rooms.map((r) => r.floor))].sort((a, b) => b - a)
-  const show = (r: Room) =>
-    f === 'all' || (f === 'occupied' && r.status === 'occupied') || (f === 'vacant' && r.status !== 'occupied') || (f === 'owing' && (states.get(r.id)?.owed ?? 0) > 0)
-  const occupied = rooms.filter((r) => r.status === 'occupied').length
+  const states = useMemo(() => new Map(rooms.map((r) => [r.id, roomState(r, invoices, calcs, period)])), [rooms, invoices, calcs, period])
+  const tenantOf = (r: Room) => tenants.find((t) => t.id === r.tenantId)
+  const needle = q.trim().toLowerCase()
+  const list = rooms
+    .filter(
+      (r) =>
+        f === 'all' ||
+        (f === 'occupied' && r.status === 'occupied') ||
+        (f === 'vacant' && r.status === 'vacant') ||
+        (f === 'repair' && r.status === 'maintenance') ||
+        (f === 'owing' && (states.get(r.id)?.owed ?? 0) > 0),
+    )
+    .filter((r) => !needle || `${r.number} ${tenantOf(r)?.name ?? ''}`.toLowerCase().includes(needle))
+    .sort(byRoomNumber)
 
   return (
     <>
       <PageHeader
         title="ห้องพัก"
-        sub={`${rooms.length} ห้อง · มีผู้เช่า ${occupied} · ว่าง ${counts.vacant ?? 0} · ปิดซ่อม ${counts.repair ?? 0}`}
+        sub={`${rooms.length} ห้อง · ${rooms.filter((r) => r.status === 'vacant').length} ห้องว่าง`}
         actions={
-          <Button icon={<Plus size={18} />} onClick={() => setAdding(true)}>
+          <Button icon={<Icon name="plus" />} onClick={() => setAdding(true)}>
             เพิ่มห้อง
           </Button>
         }
       />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 rounded-lg bg-panel p-1">
-          {(
-            [
-              ['all', 'ทั้งหมด'],
-              ['occupied', 'มีผู้เช่า'],
-              ['vacant', 'ว่าง/ซ่อม'],
-              ['owing', 'มียอดค้าง'],
-            ] as [F, string][]
-          ).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setF(id)} className={`h-9 rounded-md px-3 text-[15px] whitespace-nowrap ${f === id ? 'bg-bg font-medium shadow-sm' : 'text-muted hover:text-ink'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <Legend counts={counts} />
+      <div className="subpage-stack">
+        <Card title="ผังห้องทั้งหมด" sub="เลือกเลขห้องเพื่อดูรายละเอียด">
+          <FloorPlan rooms={rooms} states={states} onPick={setPeek} />
+        </Card>
+        <section className="panel" aria-label="รายการห้องพัก">
+          <div className="toolbar">
+            <Chips label="กรองห้อง" value={f} onChange={setF} options={FILTERS} />
+            <SearchBox value={q} onChange={setQ} placeholder="ค้นหาเลขห้องหรือผู้เช่า" />
+          </div>
+          <div className="table-scroll" role="region" aria-label="ตารางห้องพัก" tabIndex={0}>
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th scope="col">ห้อง</th>
+                  <th scope="col">ผู้เช่า</th>
+                  <th scope="col">สถานะห้อง / บิล</th>
+                  <th scope="col" className="text-right">
+                    ค่าเช่า / เดือน
+                  </th>
+                  <th scope="col">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.length ? (
+                  list.map((r) => {
+                    const st = states.get(r.id)!
+                    return (
+                      <tr key={r.id}>
+                        <td>
+                          <strong>{r.number}</strong>
+                        </td>
+                        <td>{tenantOf(r)?.name ?? '—'}</td>
+                        <td>
+                          <Badge tone={ROOM_BADGE[st.tone]}>{ROOM_TONE_LABEL[st.tone]}</Badge>
+                          {st.owed > 0 && <span className="num ml-2 text-[.8rem] text-bad">ค้าง {baht(st.owed)}</span>}
+                        </td>
+                        <td className="num text-right">{baht(r.rent)}</td>
+                        <td>
+                          <Button size="sm" onClick={() => setPeek(r.id)}>
+                            รายละเอียด
+                          </Button>
+                        </td>
+                      </tr>
+                    )
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="empty">
+                      ไม่พบรายการที่ตรงกับตัวกรอง
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
-      <div className="space-y-6">
-        {floors.map((fl) => {
-          const list = rooms.filter((r) => r.floor === fl && show(r)).sort((a, b) => a.number.localeCompare(b.number))
-          if (!list.length) return null
-          return (
-            <section key={fl}>
-              <h2 className="mb-2 text-[15px] font-semibold text-muted">ชั้น {fl}</h2>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-2.5">
-                {list.map((r) => (
-                  <RoomTag key={r.id} room={r} size="lg" state={states.get(r.id)!} tenant={tenants.find((t) => t.id === r.tenantId)} onClick={() => setOpen(r.id)} />
-                ))}
-              </div>
-            </section>
-          )
-        })}
-      </div>
-
-      <RoomDialog roomId={open} onClose={() => setOpen(null)} />
+      <RoomSummary
+        roomId={peek}
+        period={period}
+        onClose={() => setPeek(null)}
+        onPay={(id) => {
+          setPeek(null)
+          setPayFor(id)
+        }}
+        onEdit={(id) => {
+          setPeek(null)
+          setEditing(id)
+        }}
+      />
+      <RoomDialog roomId={editing} onClose={() => setEditing(null)} />
       <AddRoomDialog open={adding} onClose={() => setAdding(false)} />
+      <PaymentDialog invoiceId={payFor} onClose={() => setPayFor(null)} />
     </>
   )
 }
 
-function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () => void }) {
+/** Full room editor: room details, tenant, move in / move out, LINE link and the room's bills */
+export function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () => void }) {
   const room = useStore((s) => s.rooms.find((r) => r.id === roomId))
   const tenant = useStore((s) => s.tenants.find((t) => t.id === room?.tenantId))
   const invoices = useStore((s) => s.invoices)
@@ -103,12 +162,12 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
   const owed = roomInvoices.filter((i) => i.tenantId === room.tenantId).reduce((s, i) => s + (calcs.get(i.id)?.balance ?? 0), 0)
 
   return (
-    <Modal open onClose={onClose} title={`ห้อง ${room.number}`} wide>
+    <Modal open onClose={onClose} title={`แก้ไขห้อง ${room.number}`} wide>
       <div className="grid gap-6 md:grid-cols-2">
         <section>
-          <h3 className="mb-3 font-semibold">ข้อมูลห้อง</h3>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="ประเภทห้อง" className="col-span-2">
+          <h3 className="panel-title mb-3">ข้อมูลห้อง</h3>
+          <div className="form-grid">
+            <Field label="ประเภทห้อง" className="wide">
               <input id="room-type" className={inputCls} value={room.type} onChange={(e) => saveRoom({ ...room, type: e.target.value })} />
             </Field>
             <Field label="ค่าเช่า/เดือน">
@@ -122,26 +181,26 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
                 disabled={room.status === 'occupied'}
                 onChange={(e) => saveRoom({ ...room, status: e.target.value as RoomStatus })}
               >
-                <option value="vacant">ว่าง</option>
+                <option value="vacant">ห้องว่าง</option>
                 <option value="maintenance">ปิดซ่อม</option>
                 {room.status === 'occupied' && <option value="occupied">มีผู้เช่า</option>}
               </select>
             </Field>
-            <Field label="หมายเหตุ" className="col-span-2">
+            <Field label="หมายเหตุ" className="wide">
               <input id="room-note" className={inputCls} value={room.note ?? ''} onChange={(e) => saveRoom({ ...room, note: e.target.value })} placeholder="เช่น เพิ่งเปลี่ยนแอร์ใหม่" />
             </Field>
           </div>
-          <p className="mt-2 text-[13px] text-muted">แก้แล้วบันทึกทันที ค่าเช่าใหม่มีผลกับบิลรอบถัดไป</p>
+          <p className="helper mt-2">แก้แล้วบันทึกทันที ค่าเช่าใหม่มีผลกับบิลรอบถัดไป</p>
         </section>
 
         <section>
-          <h3 className="mb-3 font-semibold">ผู้เช่า</h3>
+          <h3 className="panel-title mb-3">ผู้เช่า</h3>
           {tenant && mode !== 'checkout' && (
             <div className="grid gap-3">
               <Field label="ชื่อ-นามสกุล">
                 <input id="t-name" className={inputCls} value={tenant.name} onChange={(e) => updateTenant(tenant.id, { name: e.target.value })} />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="form-grid">
                 <Field label="โทรศัพท์">
                   <input id="t-phone" className={inputCls} value={tenant.phone} onChange={(e) => updateTenant(tenant.id, { phone: e.target.value })} />
                 </Field>
@@ -149,7 +208,7 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
                   <input id="t-line" className={inputCls} value={tenant.lineId ?? ''} onChange={(e) => updateTenant(tenant.id, { lineId: e.target.value })} />
                 </Field>
               </div>
-              <div className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-[.9rem]">
                 <span>
                   เข้าพัก <b>{thDate(tenant.moveIn)}</b>
                 </span>
@@ -163,22 +222,22 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
                 )}
               </div>
               {tenant.line ? (
-                <p className="flex items-center gap-2 rounded-lg bg-good/10 px-3 py-2 text-[15px] text-good">
+                <p className="flex items-center gap-2 rounded-[10px] bg-good-soft px-3 py-2 text-[.9rem] text-good">
                   <Check size={17} className="shrink-0" />
                   เชื่อม LINE ของหอแล้ว บิลและใบเสร็จส่งเข้าแชตอัตโนมัติ
                 </p>
               ) : (
-                <div className="rounded-lg bg-panel px-3 py-2 text-[15px]">
+                <div className="rounded-[10px] bg-panel px-3 py-2 text-[.9rem]">
                   <div className="flex items-center gap-2">
                     <MessageCircle size={17} className="shrink-0 text-muted" />
                     <span>
                       ยังไม่เชื่อม LINE · รหัสห้อง <b className="num">{linkCode(tenant.id)}</b>
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[13px] text-muted">ให้ผู้เช่าเพิ่มเพื่อน LINE ของหอ แล้วพิมพ์รหัสนี้ในแชต</p>
+                  <p className="helper mt-0.5">ให้ผู้เช่าเพิ่มเพื่อน LINE ของหอ แล้วพิมพ์รหัสนี้ในแชต</p>
                   <button
                     type="button"
-                    className="mt-1 h-8 text-sm font-medium text-brand"
+                    className="mt-1 h-8 text-sm font-semibold text-brand"
                     onClick={() => {
                       linkLine(tenant.id)
                       toast(`ห้อง ${room.number} เชื่อม LINE แล้ว (จำลอง)`)
@@ -194,15 +253,15 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
             </div>
           )}
           {tenant && mode === 'checkout' && (
-            <div className="grid gap-3 rounded-lg bg-panel p-3">
-              <p>
+            <div className="grid gap-3 rounded-[10px] bg-panel p-3">
+              <p className="m-0">
                 ย้าย <b>{tenant.name}</b> ออกจากห้อง {room.number}
               </p>
-              {owed > 0 && <p className="text-[15px] text-bad">ยังมียอดค้าง {num(owed)} บาท (หักจากเงินประกัน {num(tenant.deposit)} บาท ได้)</p>}
+              {owed > 0 && <p className="m-0 text-[.9rem] text-bad">ยังมียอดค้าง {num(owed)} บาท (หักจากเงินประกัน {num(tenant.deposit)} บาท ได้)</p>}
               <Field label="วันที่ย้ายออก">
                 <input id="out-date" type="date" className={inputCls} value={outDate} onChange={(e) => setOutDate(e.target.value)} />
               </Field>
-              <div className="flex gap-2">
+              <div className="button-row">
                 <Button onClick={() => setMode('view')}>ยกเลิก</Button>
                 <Button
                   variant="danger"
@@ -218,8 +277,8 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
             </div>
           )}
           {!tenant && mode !== 'checkin' && (
-            <div className="rounded-lg border border-dashed border-line p-4 text-center">
-              <p className="mb-3 text-muted">{room.status === 'maintenance' ? 'ห้องนี้ปิดซ่อมอยู่' : 'ห้องว่าง พร้อมให้เช่า'}</p>
+            <div className="rounded-[10px] border border-dashed border-[#cbc9dd] p-4 text-center">
+              <p className="mt-0 mb-3 text-muted">{room.status === 'maintenance' ? 'ห้องนี้ปิดซ่อมอยู่' : 'ห้องว่าง พร้อมให้เช่า'}</p>
               <Button variant="primary" icon={<UserPlus size={18} />} onClick={() => setMode('checkin')}>
                 เพิ่มผู้เช่าเข้าห้อง
               </Button>
@@ -230,7 +289,7 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
               <Field label="ชื่อ-นามสกุล">
                 <input id="ci-name" className={inputCls} value={ci.name} onChange={(e) => setCi({ ...ci, name: e.target.value })} />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="form-grid">
                 <Field label="โทรศัพท์">
                   <input id="ci-phone" className={inputCls} value={ci.phone} onChange={(e) => setCi({ ...ci, phone: e.target.value })} />
                 </Field>
@@ -250,7 +309,7 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
                   <input id="ci-elec" type="number" className={`${inputCls} num`} value={ci.elec} onChange={(e) => setCi({ ...ci, elec: e.target.value })} />
                 </Field>
               </div>
-              <div className="flex gap-2">
+              <div className="button-row">
                 <Button onClick={() => setMode('view')}>ยกเลิก</Button>
                 <Button
                   variant="primary"
@@ -274,17 +333,17 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
       </div>
 
       <section className="mt-6">
-        <h3 className="mb-2 font-semibold">ใบแจ้งหนี้ของห้องนี้</h3>
+        <h3 className="panel-title mb-2">ใบแจ้งหนี้ของห้องนี้</h3>
         {roomInvoices.length ? (
-          <ul className="divide-y divide-line rounded-lg border border-line">
+          <ul className="divide-y divide-line-soft rounded-[10px] border border-line">
             {roomInvoices.slice(0, 6).map((i) => {
               const c = calcs.get(i.id)!
               const st = statusInfo(c)
               return (
                 <li key={i.id}>
-                  <a href={href(`invoice/${i.id}`)} onClick={onClose} className="flex items-center gap-3 px-3 py-2.5 hover:bg-panel">
-                    <span className="w-24 shrink-0">{periodLabel(i.period, true)}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm text-muted">{i.no}</span>
+                  <a href={href(`invoice/${i.id}`)} onClick={onClose} className="flex items-center gap-3 px-3 py-2.5 text-[.9rem] hover:bg-[#f8f6fd]">
+                    <span className="w-24 shrink-0 font-semibold">{periodLabel(i.period, true)}</span>
+                    <span className="min-w-0 flex-1 truncate text-[.8rem] text-muted">{i.no}</span>
                     <span className="num">{num(c.total)}</span>
                     <Badge tone={st.tone}>{st.label}</Badge>
                   </a>
@@ -293,7 +352,7 @@ function RoomDialog({ roomId, onClose }: { roomId: string | null; onClose: () =>
             })}
           </ul>
         ) : (
-          <p className="text-muted">ยังไม่มีใบแจ้งหนี้</p>
+          <p className="helper">ยังไม่มีใบแจ้งหนี้</p>
         )}
       </section>
     </Modal>
@@ -329,7 +388,7 @@ function AddRoomDialog({ open, onClose }: { open: boolean; onClose: () => void }
         </>
       }
     >
-      <div className="grid grid-cols-2 gap-3">
+      <div className="form-grid">
         <Field label="เลขห้อง" hint={dup ? 'มีเลขห้องนี้แล้ว' : undefined}>
           <input id="new-room-no" className={inputCls} value={r.number} onChange={(e) => setR({ ...r, number: e.target.value })} placeholder="เช่น 401" />
         </Field>

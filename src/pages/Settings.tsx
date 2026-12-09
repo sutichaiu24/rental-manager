@@ -7,7 +7,7 @@ import type { LateFeeMode, Settings } from '../lib/types'
 import { InvoiceDocument } from '../components/InvoiceDocument'
 import { Button, Card, Field, Modal, PageHeader, inputCls } from '../components/ui'
 
-const ACCENTS = ['#2e6f8e', '#1d6b48', '#1f3a68', '#8c1d2c', '#b4531a', '#222222']
+const ACCENTS = ['#5143b5', '#2e6f8e', '#1d6b48', '#1f3a68', '#8c1d2c', '#b4531a', '#222222']
 
 export function SettingsPage() {
   const s = useStore((st) => st.settings)
@@ -63,8 +63,8 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="ตั้งค่าหอพัก" sub="ทุกช่องบันทึกทันที ตัวอย่างใบแจ้งหนี้ด้านข้างเปลี่ยนตามที่แก้" />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,600px)] xl:items-start">
-        <div className="flex flex-col gap-6">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,600px)] xl:items-start">
+        <div className="flex flex-col gap-4">
           <Section title="หัวกระดาษใบแจ้งหนี้และใบเสร็จ">
             {text('propertyName', 'ชื่อหอพัก / อพาร์ตเมนต์', { className: 'sm:col-span-2' })}
             <Field label="ที่อยู่" className="sm:col-span-2">
@@ -75,13 +75,13 @@ export function SettingsPage() {
             {text('taxId', 'เลขประจำตัวผู้เสียภาษี', { hint: 'ไม่บังคับ ใส่เมื่อต้องออกใบเสร็จในนามนิติบุคคล' })}
             <Field label="โลโก้" group>
               <div className="flex items-center gap-2">
-                {s.logo && <img src={s.logo} alt="" className="size-11 rounded-lg border border-line object-contain" />}
-                <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-4 font-medium hover:bg-panel">
+                {s.logo && <img src={s.logo} alt="" className="size-[39px] rounded-lg border border-line object-contain" />}
+                <label className="btn cursor-pointer">
                   <Upload size={18} /> {s.logo ? 'เปลี่ยน' : 'อัปโหลด'}
                   <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => onLogo(e.target.files?.[0])} />
                 </label>
                 {s.logo && (
-                  <button type="button" className="grid size-11 place-items-center rounded-lg text-muted hover:text-bad" aria-label="ลบโลโก้" onClick={() => update({ logo: undefined })}>
+                  <button type="button" className="icon-btn text-muted hover:text-bad" aria-label="ลบโลโก้" onClick={() => update({ logo: undefined })}>
                     <Trash2 size={18} />
                   </button>
                 )}
@@ -172,8 +172,8 @@ export function SettingsPage() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
-                <div className="font-semibold">ข้อมูลตัวอย่าง</div>
-                <div className="text-[15px] text-muted">ล้างทุกอย่างที่ลองทำ แล้วเริ่มเดโมใหม่ด้วยข้อมูลชุดเดิม</div>
+                <div className="panel-title">ข้อมูลตัวอย่าง</div>
+                <div className="helper">ล้างทุกอย่างที่ลองทำ แล้วเริ่มเดโมใหม่ด้วยข้อมูลชุดเดิม</div>
               </div>
               <Button variant="danger" icon={<RotateCcw size={18} />} onClick={() => setConfirmReset(true)}>
                 รีเซ็ตเดโม
@@ -182,8 +182,8 @@ export function SettingsPage() {
           </Card>
         </div>
 
-        <div className="xl:sticky xl:top-6">
-          <div className="mb-2 text-sm font-medium text-muted">ตัวอย่างใบแจ้งหนี้</div>
+        <div className="xl:sticky xl:top-[85px]">
+          <div className="mb-2 text-[.875rem] font-semibold text-muted">ตัวอย่างใบแจ้งหนี้</div>
           {sample && (
             <InvoiceDocument
               inv={sample}
@@ -226,7 +226,7 @@ export function SettingsPage() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card title={title}>
-      <div className="grid gap-4 p-4 sm:grid-cols-2">{children}</div>
+      <div className="grid gap-[13px] p-4 sm:grid-cols-2">{children}</div>
     </Card>
   )
 }

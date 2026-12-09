@@ -54,7 +54,7 @@ export function Slips() {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="flex flex-col gap-4 lg:col-start-1">
           {pending.length ? (
             pending.map((s) => <PendingSlip key={s.id} slip={s} />)
@@ -194,7 +194,7 @@ function PendingSlip({ slip }: { slip: Slip }) {
             ได้รับ {thDateTime(slip.receivedAt)} {slip.source === 'line' ? 'ทาง LINE' : 'จากการอัปโหลด'}
           </div>
 
-          <div className={`mt-3 flex gap-2 rounded-lg p-3 text-[15px] ${v.tone === 'good' ? 'bg-good/10 text-good' : v.tone === 'bad' ? 'bg-bad/10 text-bad' : 'bg-warn/12 text-warn'}`}>
+          <div className={`mt-3 flex gap-2 rounded-lg p-3 text-[15px] ${v.tone === 'good' ? 'bg-good-soft text-good' : v.tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-warn-soft text-warn'}`}>
             {v.tone === 'good' ? <CircleCheck size={19} className="mt-0.5 shrink-0" /> : <TriangleAlert size={19} className="mt-0.5 shrink-0" />}
             <span>{v.text}</span>
           </div>
@@ -314,7 +314,7 @@ function UploadDialog({ open, onClose }: { open: boolean; onClose: () => void })
         </select>
       </Field>
       <label
-        className={`mt-4 flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line text-muted transition hover:bg-panel ${!tenantId || busy ? 'pointer-events-none opacity-50' : ''}`}
+        className={`mt-4 flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-[#cbc9dd] text-muted transition hover:bg-[#f8f6fd] ${!tenantId || busy ? 'pointer-events-none opacity-50' : ''}`}
       >
         <Upload size={22} />
         <span className="font-medium text-ink">{busy ? 'กำลังอ่านสลิป...' : 'เลือกรูปสลิป'}</span>

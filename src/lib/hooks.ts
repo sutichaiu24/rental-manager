@@ -20,11 +20,11 @@ export type RoomTone = 'paid' | 'partial' | 'overdue' | 'unpaid' | 'vacant' | 'r
 export const ROOM_TONE_LABEL: Record<RoomTone, string> = {
   paid: 'จ่ายครบ',
   partial: 'จ่ายบางส่วน',
-  overdue: 'ค้างเกินกำหนด',
+  overdue: 'เกินกำหนด',
   unpaid: 'รอชำระ',
-  vacant: 'ว่าง',
+  vacant: 'ห้องว่าง',
   repair: 'ปิดซ่อม',
-  nobill: 'ยังไม่มีบิล',
+  nobill: 'ยังไม่ออกบิล',
 }
 
 export interface RoomState {
@@ -33,10 +33,14 @@ export interface RoomState {
   latest?: Invoice
 }
 
-export function roomState(room: Room, invoices: Invoice[], calcs: Map<string, InvoiceCalc>): RoomState {
+/**
+ * How a room stands. With a period, only bills up to that round count, and a room with
+ * nothing owed but no bill for that round yet is 'nobill' (waiting for its bill).
+ */
+export function roomState(room: Room, invoices: Invoice[], calcs: Map<string, InvoiceCalc>, period?: string): RoomState {
   if (room.status === 'vacant') return { tone: 'vacant', owed: 0 }
   if (room.status === 'maintenance') return { tone: 'repair', owed: 0 }
-  const mine = invoices.filter((i) => i.roomId === room.id && i.tenantId === room.tenantId && !i.voided)
+  const mine = invoices.filter((i) => i.roomId === room.id && i.tenantId === room.tenantId && !i.voided && (!period || i.period <= period))
   if (!mine.length) return { tone: 'nobill', owed: 0 }
   const latest = mine.reduce((a, b) => (b.period > a.period ? b : a))
   let owed = 0
@@ -44,9 +48,10 @@ export function roomState(room: Room, invoices: Invoice[], calcs: Map<string, In
   for (const i of mine) {
     const c = calcs.get(i.id)!
     owed += c.balance
-    if (c.overdueDays > 0) overdue = true
+    if (c.balance > 0 && c.overdueDays > 0) overdue = true
   }
   const lc = calcs.get(latest.id)!
-  const tone: RoomTone = overdue ? 'overdue' : lc.status === 'partial' ? 'partial' : owed > 0 ? 'unpaid' : 'paid'
+  const billedThisRound = !period || latest.period === period
+  const tone: RoomTone = overdue ? 'overdue' : owed > 0 ? (lc.status === 'partial' ? 'partial' : 'unpaid') : billedThisRound ? 'paid' : 'nobill'
   return { tone, owed, latest }
 }

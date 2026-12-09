@@ -25,7 +25,7 @@ export function defaultSettings(): Settings {
     phone: '02-123-4567',
     lineId: '@sukjai.demo',
     taxId: '',
-    accent: '#2e6f8e',
+    accent: '#5143b5',
     waterRate: 18,
     waterMin: 0,
     elecRate: 8,
